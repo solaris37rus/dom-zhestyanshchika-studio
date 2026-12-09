@@ -1,4 +1,4 @@
-import {workshopPalette} from './palette.mjs?v=studio-showcase-finish-v3';
+import {workshopPalette} from './palette.mjs?v=studio-showcase-spec-v4';
 
 export const sheetOptions=[.45,.50,.55];
 export const finishNames={zinc:'Цинк','7024':'RAL 7024','8017':'RAL 8017','9003':'RAL 9003',

@@ -1,8 +1,8 @@
-import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText} from './validation.mjs?v=studio-showcase-finish-v3';
-import {workshopOrder} from './palette.mjs?v=studio-showcase-finish-v3';
-import {initRequests} from './requests.mjs?v=studio-showcase-finish-v3';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-showcase-finish-v3';
-import {createViewer} from './viewer.mjs?v=studio-showcase-finish-v3';
+import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText} from './validation.mjs?v=studio-showcase-spec-v4';
+import {workshopOrder} from './palette.mjs?v=studio-showcase-spec-v4';
+import {initRequests} from './requests.mjs?v=studio-showcase-spec-v4';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-showcase-spec-v4';
+import {createViewer} from './viewer.mjs?v=studio-showcase-spec-v4';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];
@@ -574,6 +574,12 @@ async function init() {
     furthestStep=lastStep;
     select(product,null,{p:product,values:{...row.values},finish:row.finish,thickness:row.thickness,qty:row.qty,texture:row.texture,maker:row.maker,noiseReduction:row.noiseReduction===true,chimneyOptions:chimneyOptions(product,row.chimneyOptions)});
     setStep(1,true);
+    $('flow-progress').scrollIntoView({block:'start',behavior:'instant'});
+  },()=>{
+    furthestStep=0;
+    select(state.p);
+    setStep(0,true);
+    $('flow-progress').scrollIntoView({block:'start',behavior:'instant'});
   });
   const initialProduct=readInitial();
   if(project)openProject(initialProduct,null,false);else select(initialProduct);

@@ -1,4 +1,4 @@
-import {checkedLine,checkedRequest,finishText,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-showcase-finish-v3';
+import {checkedLine,checkedRequest,finishText,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-showcase-spec-v4';
 const demo=document.body.dataset.pilot==='showcase';
 const key=demo?'domz-studio-showcase-spec-v1':'domz-director-pilot-specification-v1';
 const $=id=>document.getElementById(id);
@@ -17,12 +17,12 @@ const button=(text,handler)=>{
   const b=ui('button',text);b.type='button';b.addEventListener('click',handler);return b;
 };
 const fmt=new Intl.NumberFormat('ru',{maximumFractionDigits:2});
-export function initRequests(products,record,edit){
+export function initRequests(products,record,edit,add){
   const saved=load();
   const lines=(Array.isArray(saved.lines)?saved.lines:[]).slice(0,maxRows).flatMap(row=>{
     try{return [checkedLine(row,products)];}catch{return [];}
   });
-  const form=$('request-form'), dialog=$('requests'), controls=form.elements;
+  const form=$('request-form'), controls=form.elements, submit=$('send-request');
   let editing=null,sending=false,pending=saved.pending??null;
   const saveDraft=()=>put({lines,pending});
   const result=(text,state='')=>{
@@ -41,8 +41,7 @@ export function initRequests(products,record,edit){
   function paint(){
     $('requests-count').textContent=lines.length;
     $('requests-empty').hidden=lines.length>0;
-    form.hidden=lines.length===0;
-    $('requests-specification').hidden=lines.length===0;
+    submit.disabled=sending||lines.length===0;
     $('requests-lines').replaceChildren(...lines.map((row,index)=>{
       const p=products.get(row.productKey);
       const entry=ui('tr','','request-row');entry.dataset.requestRow=row.productKey;entry.dataset.rowId=row.id;entry.tabIndex=-1;
@@ -58,7 +57,7 @@ export function initRequests(products,record,edit){
       const tools=ui('div','','request-row-actions');
       tools.append(button('Изменить',()=>{
         if(sending)return;
-        editing=row.id;dialog.close();edit(row);
+        editing=row.id;edit(row);
       }),button('Убрать',()=>{
         if(sending)return;
         if(editing===row.id)editing=null;
@@ -80,37 +79,44 @@ export function initRequests(products,record,edit){
     const data=Object.fromEntries(new FormData(form));
     return {...data,installation:data.installation==='true'};
   }
+  function reveal(node,block){
+    node.focus({preventScroll:true});
+    node.scrollIntoView({block,behavior:'instant'});
+  }
   function revealRow(id){
-    if(!dialog.open)dialog.showModal();
     requestAnimationFrame(()=>{
-      if(!dialog.open)return;
       const row=$('requests-lines').querySelector('[data-row-id="'+id+'"]');
-      if(!row)return;
-      row.focus({preventScroll:true});
-      row.scrollIntoView({block:'nearest',behavior:'instant'});
+      if(row)reveal(row,'center');
     });
   }
-  $('requests-open').addEventListener('click',()=>dialog.showModal());
-  form.addEventListener('change',conditional);
+  $('requests-open').addEventListener('click',()=>reveal($('requests-title'),'start'));
+  $('requests-add').addEventListener('click',()=>{
+    if(sending)return;
+    editing=null;add();
+  });
+  form.addEventListener('change',()=>{
+    conditional();
+    if(!sending)resetResult();
+  });
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(sending)return;
     let payload;
     try{payload=checkedRequest({lines,conditions:capture()},products,{demo});}catch(error){result(error.message,'error');return;}
     sending=true;
-    const submit=$('send-request');submit.disabled=true;
+    submit.disabled=true;
     result(demo?'Формируем PDF…':'Формируем PDF и передаём тестовое письмо…');
     try{
       if(demo){
         resetResult();
-        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-showcase-finish-v3');
+        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-showcase-spec-v4');
         const output=await makeDownload(payload,products);
         const pdf=$('request-pdf');
         pdf.href=output.pdf;pdf.download=output.fileName;pdf.hidden=false;
         result('Демо-запрос подготовлен. Скачайте PDF.','ok');return;
       }
     }catch(error){result(error.message||(demo?'Повторите подготовку PDF.':'Запрос не принят. Повторите отправку.'),'error');}
-    finally{sending=false;submit.disabled=false;}
+    finally{sending=false;submit.disabled=lines.length===0;}
   });
   conditional();paint();
   return {
@@ -127,8 +133,9 @@ export function initRequests(products,record,edit){
         revealRow(line.id);
         return true;
       }catch(error){
-        if(!dialog.open)dialog.showModal();
-        result(error.message,'error');return false;
+        result(error.message,'error');
+        $('request-result').scrollIntoView({block:'center',behavior:'instant'});
+        return false;
       }
     }
   };

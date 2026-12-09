@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="description" content="Дом жестянщика. Каталог изделий со сменой размеров и интерактивным 3D-превью.">
-  <meta name="build" content="studio-showcase-finish-v3">
+  <meta name="build" content="studio-showcase-spec-v4">
   <title>Конструктор · Дом жестянщика</title>
-  <link rel="stylesheet" href="pilot.css?v=studio-showcase-finish-v3">
+  <link rel="stylesheet" href="pilot.css?v=studio-showcase-spec-v4">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="workbench.css?v=studio-showcase-finish-v3">
-  <link rel="stylesheet" href="editions.css?v=studio-showcase-finish-v3">
+  <link rel="stylesheet" href="workbench.css?v=studio-showcase-spec-v4">
+  <link rel="stylesheet" href="editions.css?v=studio-showcase-spec-v4">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="workbench.mjs?v=studio-showcase-finish-v3"></script>
+  <script type="module" src="workbench.mjs?v=studio-showcase-spec-v4"></script>
 </head>
 <body data-edition="wizard" data-pilot="showcase">
   <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
@@ -22,7 +22,7 @@
       <span class="edition-name">Демо</span>
       <nav aria-label="Меню"><a href="./">Конструктор</a><a href="catalog.html">Каталог</a></nav>
       <button type="button" id="cart-open" aria-haspopup="dialog">Корзина <b id="cart-count">0</b></button>
-      <button type="button" id="requests-open" aria-haspopup="dialog">Запросы <b id="requests-count">0</b></button>
+      <button type="button" id="requests-open" aria-controls="requests">Запросы <b id="requests-count">0</b></button>
     </div>
   </header>
   <main class="page">
@@ -96,31 +96,34 @@
       </section>
 </div>
     </div>
-</main>
-  <footer><div class="page">Дом жестянщика · Демонстрационная версия</div></footer>
-<dialog id="preview-expanded" aria-label="Полноэкранный просмотр"></dialog>
-  <dialog id="cart" aria-labelledby="cart-title"><div class="panel-head"><h2 id="cart-title">Корзина</h2><form method="dialog"><button type="submit">Закрыть</button></form></div><div id="cart-rows"></div><p id="cart-total" aria-live="polite"></p><button type="button" id="export-cart">Скачать черновик корзины</button></dialog>
-<dialog id="requests" class="request-dialog" aria-labelledby="requests-title">
-    <div class="panel-head"><h2 id="requests-title">Спецификация запроса</h2><form method="dialog"><button type="submit">Закрыть</button></form></div>
-    <p id="requests-empty">Добавьте изделия, которым нужен расчёт стоимости.</p>
-    <div id="requests-specification" class="request-lines" hidden>
+<section id="requests" class="specification panel" aria-labelledby="requests-title">
+    <div class="panel-head">
+      <h2 id="requests-title" tabindex="-1">Спецификация</h2>
+      <button id="requests-add" type="button">Добавить изделие</button>
+    </div>
+    <div id="requests-specification" class="request-lines">
       <table class="request-table" aria-label="Позиции спецификации">
         <thead><tr><th scope="col">Изделие и параметры</th><th scope="col">Действия</th></tr></thead>
         <tbody id="requests-lines"></tbody>
+        <tbody id="requests-empty"><tr><td colspan="2">Спецификация пока пуста. Выберите изделие в конструкторе и подтвердите параметры.</td></tr></tbody>
       </table>
     </div>
-    <form id="request-form" hidden>
+    <form id="request-form">
       <h3>Условия заказа</h3>
       <div class="request-fields">
         <label>Получение<select name="fulfillment"><option value="pickup">Самовывоз</option><option value="delivery">Доставка</option></select></label>
         <label>Оплата<select name="payment"><option value="cash">Наличными</option><option value="invoice">По счёту для юрлица</option></select></label>
         <label>Монтаж<select name="installation"><option value="false">Не нужен</option><option value="true">Нужен</option></select></label>
       </div>
-      <div class="request-actions"><button type="submit" class="primary" id="send-request">Отправить запрос</button><span>Демо · запрос и PDF формируются в браузере.</span></div>
+      <div class="request-actions"><button type="submit" class="primary" id="send-request" disabled>Отправить запрос</button><span>Демо · запрос и PDF формируются в браузере.</span></div>
     </form>
     <p role="status" id="request-result" tabindex="-1"></p>
     <a class="button" id="request-pdf" hidden>Скачать PDF заявки</a>
-  </dialog>
+  </section>
+  </main>
+  <footer><div class="page">Дом жестянщика · Демонстрационная версия</div></footer>
+<dialog id="preview-expanded" aria-label="Полноэкранный просмотр"></dialog>
+  <dialog id="cart" aria-labelledby="cart-title"><div class="panel-head"><h2 id="cart-title">Корзина</h2><form method="dialog"><button type="submit">Закрыть</button></form></div><div id="cart-rows"></div><p id="cart-total" aria-live="polite"></p><button type="button" id="export-cart">Скачать черновик корзины</button></dialog>
 
   <button class="page-scroll" id="page-scroll" type="button" aria-label="В конец страницы" hidden>↓</button>
   <noscript><p class="page">Для интерактивного каталога включите JavaScript.</p></noscript>
