@@ -1,7 +1,8 @@
-import {chimney} from './geometry/chimney.js';
-import {gutter} from './geometry/gutter.js';
-import {profiles} from './geometry/profiles.js';
-import {hardware} from './geometry/hardware.js';
+import {workshopPalette} from './palette.mjs?v=studio-showcase-finish-v3';
+import {chimney} from './geometry/chimney.js?v=studio-showcase-finish-v3';
+import {gutter} from './geometry/gutter.js?v=studio-showcase-finish-v3';
+import {profiles} from './geometry/profiles.js?v=studio-showcase-finish-v3';
+import {hardware} from './geometry/hardware.js?v=studio-showcase-finish-v3';
 
 export const paints = {
   zinc: ['Оцинковка', '#acb5b9'], '7024': ['RAL 7024', '#484c53'],
@@ -17,6 +18,8 @@ export const paints = {
   darkPhoto: ['Тёмный по фото', '#292c2e'],
   metalPhoto: ['Серебристый по фото', '#acb5b9']
 };
+
+for(const [id,[code,name,color]] of Object.entries(workshopPalette))paints[id]=[code+' · '+name,color];
 
 export function meshFor(product, values, finish, thickness, addons) {
   const coating = paints[finish];

@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="description" content="Дом жестянщика. Каталог изделий со сменой размеров и интерактивным 3D-превью.">
-  <meta name="build" content="studio-showcase-cap-v2">
+  <meta name="build" content="studio-showcase-finish-v3">
   <title>Конструктор · Дом жестянщика</title>
-  <link rel="stylesheet" href="pilot.css">
+  <link rel="stylesheet" href="pilot.css?v=studio-showcase-finish-v3">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="workbench.css?v=studio-showcase-cap-v2">
-  <link rel="stylesheet" href="editions.css?v=studio-showcase-cap-v2">
+  <link rel="stylesheet" href="workbench.css?v=studio-showcase-finish-v3">
+  <link rel="stylesheet" href="editions.css?v=studio-showcase-finish-v3">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="workbench.mjs?v=studio-showcase-cap-v2"></script>
+  <script type="module" src="workbench.mjs?v=studio-showcase-finish-v3"></script>
 </head>
 <body data-edition="wizard" data-pilot="showcase">
   <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
@@ -69,7 +69,11 @@
         <section id="dimension-block"><h2>Размер</h2><p class="muted" id="dimension-tip">Допустимый диапазон указан под каждым полем.</p>
           <div class="presets" id="presets"></div><div id="dimensions" class="fields"></div></section>
         <section id="finish-block"><h2>Покрытие и количество</h2><div id="finishes" class="swatches" role="group" aria-label="Цвет покрытия"></div><p id="finish-name" class="muted"></p><button id="compare-zinc" type="button" aria-pressed="false" hidden>Сравнить с оцинковкой</button>
-          <div class="extra-option" id="noise-option" hidden>
+          <label id="coating-texture-field" class="metal-field">Структура покрытия металла
+  <input id="coating-texture" type="text" maxlength="80" placeholder="Напишите, если знаете">
+  <small>Укажите структуру в свободной форме.</small>
+</label>
+<div class="extra-option" id="noise-option" hidden>
   <h3>Дополнительные опции</h3>
   <div id="chimney-options" hidden>
     <label><input id="pilot-addon-mesh" type="checkbox"> Добавить сетку</label>
@@ -82,6 +86,9 @@
 </div>
 <div class="fields close-fields"><label id="thickness-field">Толщина листа<select id="thickness"><option value="">По спецификации</option><option value="0.45">0,45 мм</option><option value="0.5">0,50 мм</option><option value="0.55">0,55 мм</option></select></label>
           <label>Количество, шт.<input id="qty" type="number" min="1" max="99" step="1" value="1" inputmode="numeric"></label></div>
+<label id="metal-maker-field" class="metal-field">Производитель металла (необязательно)
+  <input id="metal-maker" type="text" maxlength="80" placeholder="Название производителя">
+</label>
         </section>
         <section id="review-block" hidden><h2>Проверьте комплектацию</h2><p>Проверьте параметры и добавьте позицию в спецификацию.</p></section>
         <div class="step-actions" id="step-actions" hidden><button id="back" type="button">Назад</button><button class="primary" id="next" type="button">Далее</button></div>
@@ -115,6 +122,7 @@
     <a class="button" id="request-pdf" hidden>Скачать PDF заявки</a>
   </dialog>
 
+  <button class="page-scroll" id="page-scroll" type="button" aria-label="В конец страницы" hidden>↓</button>
   <noscript><p class="page">Для интерактивного каталога включите JavaScript.</p></noscript>
 </body>
 </html>

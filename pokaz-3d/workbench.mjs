@@ -1,7 +1,8 @@
-import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList} from './validation.mjs';
-import {initRequests} from './requests.mjs';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=workbench-20261208-8';
-import {createViewer} from './viewer.mjs?v=workbench-20261208-8';
+import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText} from './validation.mjs?v=studio-showcase-finish-v3';
+import {workshopOrder} from './palette.mjs?v=studio-showcase-finish-v3';
+import {initRequests} from './requests.mjs?v=studio-showcase-finish-v3';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-showcase-finish-v3';
+import {createViewer} from './viewer.mjs?v=studio-showcase-finish-v3';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];
@@ -58,7 +59,7 @@ function storage(key,value) {
 }
 const fold=text=>String(text??'').toLowerCase().replace(/ё/g,'е').replace(/(\d)\s*[×xх]\s*(\d)/g,'$1 $2').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const balance=fields=>fields.every(f=>fits(f,state.values[f.key]));
-const amount=s=>!s.noiseReduction&&!hasChimneyExtras(s.p,s.chimneyOptions)&&priceOf(s.p)&&s.finish===s.p.finish&&(s.thickness===null||s.thickness===s.p.sheet)&&s.p.fields.every(f=>s.values[f.key]===f.value)?priceOf(s.p)*s.qty:0;
+const amount=s=>!s.texture&&!s.maker&&!s.noiseReduction&&!hasChimneyExtras(s.p,s.chimneyOptions)&&priceOf(s.p)&&s.finish===s.p.finish&&(s.thickness===null||s.thickness===s.p.sheet)&&s.p.fields.every(f=>s.values[f.key]===f.value)?priceOf(s.p)*s.qty:0;
 function photosFor(product) {
   const result=(photos[product.productKey]??[]).map(photo=>({...photo,src:'photos/'+photo.file+'?v='+build}));
   if(result.length||product.kind!=='sku')return result;
@@ -121,7 +122,7 @@ function download(text,name,mime='text/plain;charset=utf-8') {
   const url=URL.createObjectURL(new Blob([text],{type:mime}));
   const a=link('',url);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
-function newState(p) {return {p,values:defaultValues(p),finish:p.finish,thickness:p.kind==="sku"?p.sheet:p.activeThickness ? .45 : null,qty:1,noiseReduction:false,chimneyOptions:chimneyOptions(p)};}
+function newState(p) {return {p,values:defaultValues(p),finish:finishLocked(p)?p.finish:null,texture:"",maker:"",thickness:p.kind==="sku"?p.sheet:p.activeThickness ? .45 : null,qty:1,noiseReduction:false,chimneyOptions:chimneyOptions(p)};}
 function cleanState(row) {
   const p=products.get(row?.productKey);
   if(!p)return null;
@@ -130,7 +131,9 @@ function cleanState(row) {
     const n=row.values?.[f.key];
     if(fits(f,n))s.values[f.key]=n;
   }
-  if(Object.hasOwn(paints,row.finish))s.finish=row.finish;
+  if(!finishLocked(p)&&Object.hasOwn(paints,row.finish))s.finish=row.finish;
+  s.texture=typeof row.texture==='string'?row.texture:'';
+  s.maker=typeof row.maker==='string'?row.maker:'';
   if(p.activeThickness&&[.45,.5,.55].includes(row.thickness))s.thickness=row.thickness;
   s.noiseReduction=hasNoiseOption(p)&&row.noiseReduction===true;
   s.chimneyOptions=chimneyOptions(p,row.chimneyOptions);
@@ -138,7 +141,7 @@ function cleanState(row) {
   return s;
 }
 function record(s) {
-  return {productKey:s.p.productKey,values:{...s.values},finish:s.finish,thickness:s.thickness,qty:s.qty,noiseReduction:s.noiseReduction===true,...(hasChimneyOptions(s.p)?{chimneyOptions:{...s.chimneyOptions}}:{})};
+  return {productKey:s.p.productKey,values:{...s.values},finish:s.finish,thickness:s.thickness,qty:s.qty,texture:s.texture,maker:s.maker,noiseReduction:s.noiseReduction===true,...(hasChimneyOptions(s.p)?{chimneyOptions:{...s.chimneyOptions}}:{})};
 }
 function fits(f,value) {
   return Number.isFinite(value)&&value>=f.min&&value<=f.max&&(!f.options||f.options.includes(value))&&
@@ -269,7 +272,7 @@ function paintInputs() {
     const range=element('small',f.options?'Количество, шт.':fmt.format(f.min)+'–'+notation(f.max,f.unit));
     range.id='range-'+f.key;
     input.setAttribute('aria-describedby',range.id);
-    label.append(element('span',f.label),input,range);
+    label.append(element('span',f.key==='overhang'?f.label+', мм':f.label),input,range);
     input.addEventListener('input',()=>{
       const value=f.options?Number(input.value):input.valueAsNumber;
       if(!fits(f,value)){invalid(input,'Проверьте поле «'+f.label+'» и допустимый диапазон.');return;}
@@ -302,16 +305,21 @@ function paintInputs() {
     $('presets').append(custom);
   }
   markPresets();
-  const colors=p.spec?.supply?[p.finish]:['zinc','7024','8017','9003','3005','6005','5005','8007','9005','7016','rr32','stainless'];
-  if(p.finish.endsWith('Photo'))colors.unshift(p.finish);
+  const locked=finishLocked(p);
+  const colors=locked?[p.finish]:[...workshopOrder,'zinc','stainless'];
+  if(!locked&&state.finish&&!colors.includes(state.finish))colors.push(state.finish);
   $('finishes').replaceChildren(...colors.map(id=>{
     const [title,color]=paints[id]??[id,'#a9aca8'];
     const b=button('',()=>{state.finish=id;compareZinc=false;paintColor();refresh();});
+    b.disabled=locked;
     b.title=title;b.setAttribute('aria-label',title);b.dataset.finish=id;b.style.setProperty('--swatch',color);
     return b;
   }));
   $('thickness-field').hidden=!p.activeThickness||p.kind==='sku';
   $('thickness').value=state.thickness??'';
+  $('coating-texture-field').hidden=$('metal-maker-field').hidden=Boolean(p.spec?.supply);
+  $('coating-texture').value=state.texture??'';
+  $('metal-maker').value=state.maker??'';
   $('qty').value=state.qty;
   $('noise-option').hidden=!hasNoiseOption(p);
   $('noise-reduction').checked=state.noiseReduction===true;
@@ -321,12 +329,12 @@ function paintInputs() {
 function paintColor() {
   for(const b of $('finishes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.finish===state.finish));
   if(studio){
-    $('compare-zinc').hidden=state.finish==='zinc'||Boolean(state.p.spec?.supply);
+    $('compare-zinc').hidden=!state.finish||state.finish==='zinc'||finishLocked(state.p);
     $('compare-zinc').textContent=compareZinc?'Вернуть выбранное покрытие':'Сравнить с оцинковкой';
     $('compare-zinc').setAttribute('aria-pressed',String(compareZinc));
     $('compare-label').hidden=!compareZinc;
   }
-  $('finish-name').textContent=state.p.spec?.supply?'Исполнение по спецификации':(paints[state.finish]?.[0]??state.finish)+' · цвет на экране ориентировочный';
+  $('finish-name').textContent=state.p.spec?.supply?'Исполнение по спецификации':finishText(state.finish);
 }
 function invalid(input,message) {
   input.setAttribute('aria-invalid','true');
@@ -352,7 +360,9 @@ function paintRecap() {
   $('product-meta').textContent=p.category+' · '+(p.kind==='sku'?p.productKey+(p.makerArticle?' · арт. '+p.makerArticle:''):'Форма на заказ');
   const props=p.fields.map(f=>[f.label,notation(s.values[f.key],f.unit)]);
   if(p.material)props.push(['Материал по карточке',p.material]);
-  if(!p.spec?.supply)props.push(['Покрытие',paints[s.finish]?.[0]??s.finish]);
+  if(!p.spec?.supply)props.push(['Покрытие',finishText(s.finish)]);
+  if(s.texture)props.push(['Структура покрытия металла',s.texture]);
+  if(s.maker)props.push(['Производитель металла',s.maker]);
   if(p.activeThickness||p.sheet)props.push(['Толщина',s.thickness||p.sheet?notation(s.thickness||p.sheet,'мм'):(needsSheet(p,s.values,s.finish)?'Выберите толщину листа':'По спецификации')]);
   const extras=chimneyOptionsList(p,s.chimneyOptions);
   if(extras.length)props.push(['Опции дымника',extras.join(' · ')]);
@@ -404,7 +414,7 @@ function scheduleMesh() {
   cancelAnimationFrame(renderFrame);
   renderFrame=requestAnimationFrame(()=>{
     const s=state;
-    const finish=compareZinc?'zinc':s.finish;
+    const finish=compareZinc?'zinc':s.finish??'zinc';
     const options=hasChimneyOptions(s.p)?{...s.chimneyOptions,noiseReduction:s.noiseReduction}:undefined;
     const signature=JSON.stringify([s.p.productKey,s.values,finish,s.thickness,options]);
     if(signature===lastMeshKey)return;
@@ -512,7 +522,29 @@ function selectFile(file) {
   $('file-info').textContent=file?file.name+' · файл выбран на этом устройстве':'JPG, PNG, WEBP, PDF, DXF, DWG или SVG · до 25 МБ';
   paintDrawingStatus();
 }
+function initPageScroll(){
+  const control=$('page-scroll');
+  const page=document.scrollingElement;
+  let atTop=true;
+  function update(){
+    atTop=page.scrollTop<64;
+    control.hidden=page.scrollHeight<=page.clientHeight+1;
+    control.textContent=atTop?'↓':'↑';
+    control.setAttribute('aria-label',atTop?'В конец страницы':'В начало страницы');
+    control.title=control.getAttribute('aria-label');
+  }
+  control.addEventListener('click',()=>{
+    const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+    window.scrollTo({top:atTop?page.scrollHeight:0,behavior});
+  });
+  window.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  new ResizeObserver(update).observe(document.body);
+  update();
+}
+
 async function init() {
+  initPageScroll();
   [inventory, structure, edition, photos]=await Promise.all(['inventory','sections','edition','photo-manifest'].map(async key=>{
     const response=await fetch(key+'.json?v='+build);
     if(!response.ok)throw Error(key);
@@ -540,7 +572,7 @@ async function init() {
   requests=initRequests(products,record,row=>{
     const product=products.get(row.productKey);
     furthestStep=lastStep;
-    select(product,null,{p:product,values:{...row.values},finish:row.finish,thickness:row.thickness,qty:row.qty,noiseReduction:row.noiseReduction===true,chimneyOptions:chimneyOptions(product,row.chimneyOptions)});
+    select(product,null,{p:product,values:{...row.values},finish:row.finish,thickness:row.thickness,qty:row.qty,texture:row.texture,maker:row.maker,noiseReduction:row.noiseReduction===true,chimneyOptions:chimneyOptions(product,row.chimneyOptions)});
     setStep(1,true);
   });
   const initialProduct=readInitial();
@@ -554,6 +586,9 @@ async function init() {
   $('group').addEventListener('change',()=>{limit=24;paintTiles();});
   $('more').addEventListener('click',()=>{limit+=24;paintTiles();});
   $('thickness').addEventListener('change',()=>{state.thickness=+$('thickness').value||null;refresh();});
+  for(const [id,key] of [['coating-texture','texture'],['metal-maker','maker']])$(id).addEventListener('input',event=>{
+    state[key]=event.target.value.trim();paintRecap();
+  });
   $('noise-reduction').addEventListener('change',()=>{state.noiseReduction=$('noise-reduction').checked;refresh();});
   for(const name of ['mesh','screen','outlet'])$('pilot-addon-'+name).addEventListener('change',event=>{
     state.chimneyOptions[name]=event.target.checked;paintChimneyOptions();refresh();

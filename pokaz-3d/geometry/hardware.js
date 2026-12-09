@@ -117,7 +117,7 @@ function extractor(p,w,d,offset,m,size,height,shift){
 }
 function ventCap(p,w,d,mesh,m,height,pitch,eaves){
  const roofY=clamp(w*.33,85,220), aperture=clamp(height||roofY*.48,22,450), rise=clamp(pitch||roofY*.45,15,400), edgeY=-(aperture+rise)/2;
- const E=2*clamp(eaves||20,8,180);
+ const E=2*(eaves??20);
  const base=rect(w,d,edgeY), topPosts=rect(w,d,edgeY+aperture),lower=rect(w+E,d+E,edgeY+aperture+5);
  const ridge=[[0,edgeY+aperture+rise,-d*.13],[.8,edgeY+aperture+rise,-d*.13],[.8,edgeY+aperture+rise,d*.13],[0,edgeY+aperture+rise,d*.13]];
  const lowerCollar=rect(w,d,edgeY-30);
@@ -125,8 +125,7 @@ function ventCap(p,w,d,mesh,m,height,pitch,eaves){
  rails(p,base,5,8,edge);
  for(let j=0;j<4;j++){
   const foot=base[j], top=topPosts[j];
-  const shoulder=[top[0]+Math.sign(top[0])*E*.33,top[1],top[2]+Math.sign(top[2])*E*.33];
-  rod(p,foot,shoulder,mesh?21:31,mesh?4:5,m);
+  rod(p,foot,top,mesh?21:31,mesh?4:5,m);
  }
  roof(p,lower,ridge,1.1,m);
  if(!mesh)return;

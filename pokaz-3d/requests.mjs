@@ -1,4 +1,4 @@
-import {checkedLine,checkedRequest,finishNames,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs';
+import {checkedLine,checkedRequest,finishText,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-showcase-finish-v3';
 const demo=document.body.dataset.pilot==='showcase';
 const key=demo?'domz-studio-showcase-spec-v1':'domz-director-pilot-specification-v1';
 const $=id=>document.getElementById(id);
@@ -48,7 +48,9 @@ export function initRequests(products,record,edit){
       const entry=ui('tr','','request-row');entry.dataset.requestRow=row.productKey;entry.dataset.rowId=row.id;entry.tabIndex=-1;
       const detail=ui('td','');
       const list=p.fields.map(field=>field.label+' '+fmt.format(row.values[field.key])+' '+field.unit);
-      list.push(finishNames[row.finish]);
+      list.push(finishText(row.finish));
+      if(row.texture)list.push('Структура покрытия: '+row.texture);
+      if(row.maker)list.push('Производитель металла: '+row.maker);
       if(row.thickness!==null)list.push('лист '+fmt.format(row.thickness)+' мм');
       list.push(...chimneyOptionsList(p,row.chimneyOptions));
       if(hasNoiseOption(p))list.push(noiseLabel+' — '+(row.noiseReduction?'да':'нет'));
@@ -101,7 +103,7 @@ export function initRequests(products,record,edit){
     try{
       if(demo){
         resetResult();
-        const {makeDownload}=await import('./browser-pdf.mjs');
+        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-showcase-finish-v3');
         const output=await makeDownload(payload,products);
         const pdf=$('request-pdf');
         pdf.href=output.pdf;pdf.download=output.fileName;pdf.hidden=false;

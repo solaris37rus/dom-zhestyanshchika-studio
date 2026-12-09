@@ -1,11 +1,14 @@
-import {hasNoiseOption,hasChimneyOptions,chimneyOptions} from './validation.mjs';
+import {hasNoiseOption,hasChimneyOptions,chimneyOptions,finishDetails} from './validation.mjs?v=studio-showcase-finish-v3';
 
-export function machineData(ref,order,products,finishNames){
+export function machineData(ref,order,products){
   const {fulfillment,payment,installation}=order.conditions;
   return {format:'domz.order.v2',ref,fulfillment,payment,installation,lines:order.lines.map((line,index)=>{
     const product=products.get(line.productKey),v=line.values;
+    const {code:finishCode,name:finishName}=finishDetails(line.finish);
     const result={id:String(index+1),productKey:line.productKey,title:product.name,quantity:line.qty,
-      thicknessMm:line.thickness,ral:finishNames[line.finish],modelValues:v};
+      thicknessMm:line.thickness,ral:line.finish==='rr32'?'RR32':finishCode??finishName,finishCode,finishName,modelValues:v};
+    if(line.texture)result.coatingTexture=line.texture;
+    if(line.maker)result.metalManufacturer=line.maker;
     if(hasNoiseOption(product))result.noiseReduction=line.noiseReduction===true;
     if(hasChimneyOptions(product)){
       const {mesh,screen,outlet}=chimneyOptions(product,line.chimneyOptions);

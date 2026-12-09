@@ -1,5 +1,5 @@
-import {deliveryNames,paymentNames,finishNames,hasNoiseOption,chimneyOptionsList} from './validation.mjs';
-import {machineData} from './spec-pdf-values.mjs';
+import {deliveryNames,paymentNames,finishText,hasNoiseOption,chimneyOptionsList} from './validation.mjs?v=studio-showcase-finish-v3';
+import {machineData} from './spec-pdf-values.mjs?v=studio-showcase-finish-v3';
 
 function loadScript(path){
   return new Promise((resolve,reject)=>{
@@ -13,7 +13,7 @@ function loadScript(path){
 let library;
 function pdfLibrary(){
   if(!library){
-    library=loadScript('./vendor/pdfmake.min.js').then(()=>loadScript('./vendor/vfs_fonts.js'))
+    library=loadScript('./vendor/pdfmake.min.js?v=studio-showcase-finish-v3').then(()=>loadScript('./vendor/vfs_fonts.js?v=studio-showcase-finish-v3'))
       .catch(error=>{library=null;throw error;});
   }
   return library;
@@ -25,7 +25,9 @@ function definition(spec,products){
     const product=products.get(line.productKey);
     const sizes=product.fields.map(f=>f.label+' '+fmt.format(line.values[f.key])+' '+f.unit);
     const seat=/^smoke/.test(product.model)?[fmt.format(line.values.width)+' × '+fmt.format(line.values.depth)+' мм']:[];
-    const finish=[finishNames[line.finish]];
+    const finish=[finishText(line.finish)];
+    if(line.texture)finish.push('Структура: '+line.texture);
+    if(line.maker)finish.push('Производитель металла: '+line.maker);
     if(line.thickness!==null)finish.push(fmt.format(line.thickness)+' мм');
     finish.push(...chimneyOptionsList(product,line.chimneyOptions));
     if(hasNoiseOption(product))finish.push('Шумоподавление: '+(line.noiseReduction?'да':'нет'));
@@ -61,6 +63,6 @@ export async function makeDownload(spec,products){
   const eof=new TextDecoder('latin1').decode(pdf).lastIndexOf('%%EOF');
   if(eof<0)throw Error('Не удалось сформировать PDF.');
   const ref='ДЕМО-'+crypto.randomUUID().slice(0,8).toUpperCase();
-  const marker='%DOMZ-ORDER-V2 '+encodedPayload(machineData(ref,spec,products,finishNames))+'\n%%EOF\n';
+  const marker='%DOMZ-ORDER-V2 '+encodedPayload(machineData(ref,spec,products))+'\n%%EOF\n';
   return {pdf:URL.createObjectURL(new Blob([pdf.subarray(0,eof),marker],{type:'application/pdf'})),fileName:'Спецификация — Дом жестянщика.pdf'};
 }
