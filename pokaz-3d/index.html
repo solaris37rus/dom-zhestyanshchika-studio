@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="description" content="Дом жестянщика. Каталог изделий со сменой размеров и интерактивным 3D-превью.">
-  <meta name="build" content="studio-showcase-noise-v1">
+  <meta name="build" content="studio-showcase-cap-v2">
   <title>Конструктор · Дом жестянщика</title>
   <link rel="stylesheet" href="pilot.css">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="workbench.css?v=studio-showcase-noise-v1">
-  <link rel="stylesheet" href="editions.css?v=studio-showcase-noise-v1">
+  <link rel="stylesheet" href="workbench.css?v=studio-showcase-cap-v2">
+  <link rel="stylesheet" href="editions.css?v=studio-showcase-cap-v2">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="workbench.mjs?v=studio-showcase-noise-v1"></script>
+  <script type="module" src="workbench.mjs?v=studio-showcase-cap-v2"></script>
 </head>
 <body data-edition="wizard" data-pilot="showcase">
   <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
@@ -71,6 +71,12 @@
         <section id="finish-block"><h2>Покрытие и количество</h2><div id="finishes" class="swatches" role="group" aria-label="Цвет покрытия"></div><p id="finish-name" class="muted"></p><button id="compare-zinc" type="button" aria-pressed="false" hidden>Сравнить с оцинковкой</button>
           <div class="extra-option" id="noise-option" hidden>
   <h3>Дополнительные опции</h3>
+  <div id="chimney-options" hidden>
+    <label><input id="pilot-addon-mesh" type="checkbox"> Добавить сетку</label>
+    <label><input id="pilot-addon-screen" type="checkbox"> Добавить экран</label>
+    <label><input id="pilot-addon-outlet" type="checkbox"> Выпуск для дыма</label>
+    <p id="pilot-outlet-note" hidden>Для выпуска экран включается автоматически.</p>
+  </div>
   <label><input id="noise-reduction" type="checkbox" aria-describedby="noise-note"> Шумоподавление</label>
   <p id="noise-note">Исполнение согласуем при расчёте.</p>
 </div>
@@ -90,7 +96,12 @@
 <dialog id="requests" class="request-dialog" aria-labelledby="requests-title">
     <div class="panel-head"><h2 id="requests-title">Спецификация запроса</h2><form method="dialog"><button type="submit">Закрыть</button></form></div>
     <p id="requests-empty">Добавьте изделия, которым нужен расчёт стоимости.</p>
-    <div id="requests-lines" class="request-lines"></div>
+    <div id="requests-specification" class="request-lines" hidden>
+      <table class="request-table" aria-label="Позиции спецификации">
+        <thead><tr><th scope="col">Изделие и параметры</th><th scope="col">Действия</th></tr></thead>
+        <tbody id="requests-lines"></tbody>
+      </table>
+    </div>
     <form id="request-form" hidden>
       <h3>Условия заказа</h3>
       <div class="request-fields">
@@ -98,7 +109,7 @@
         <label>Оплата<select name="payment"><option value="cash">Наличными</option><option value="invoice">По счёту для юрлица</option></select></label>
         <label>Монтаж<select name="installation"><option value="false">Не нужен</option><option value="true">Нужен</option></select></label>
       </div>
-      <div class="request-actions"><button type="submit" class="primary" id="send-request">Подготовить PDF</button><span>PDF формируется в браузере.</span></div>
+      <div class="request-actions"><button type="submit" class="primary" id="send-request">Отправить запрос</button><span>Демо · запрос и PDF формируются в браузере.</span></div>
     </form>
     <p role="status" id="request-result" tabindex="-1"></p>
     <a class="button" id="request-pdf" hidden>Скачать PDF заявки</a>

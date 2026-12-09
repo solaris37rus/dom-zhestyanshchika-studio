@@ -1,4 +1,4 @@
-import {deliveryNames,paymentNames,finishNames,hasNoiseOption} from './validation.mjs';
+import {deliveryNames,paymentNames,finishNames,hasNoiseOption,chimneyOptionsList} from './validation.mjs';
 import {machineData} from './spec-pdf-values.mjs';
 
 function loadScript(path){
@@ -27,6 +27,7 @@ function definition(spec,products){
     const seat=/^smoke/.test(product.model)?[fmt.format(line.values.width)+' × '+fmt.format(line.values.depth)+' мм']:[];
     const finish=[finishNames[line.finish]];
     if(line.thickness!==null)finish.push(fmt.format(line.thickness)+' мм');
+    finish.push(...chimneyOptionsList(product,line.chimneyOptions));
     if(hasNoiseOption(product))finish.push('Шумоподавление: '+(line.noiseReduction?'да':'нет'));
     return [String(index+1),{stack:[{text:product.name,bold:true},{text:product.productKey,color:'#446162',fontSize:8}]},
       [...seat,...sizes].join('\n'),finish.join('\n'),String(line.qty)+' шт.'];

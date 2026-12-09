@@ -2,7 +2,7 @@ import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {sectionBounds} from './workbench-mesh.mjs';
 
-const views = {front:[1.55,1.13,1.87],elevation:[0,.04,1],top:[0,1,.00001],bottom:[.26,-1,.37],side:[1,0,.00001]};
+const views = {front:[1.55,1.13,1.87],elevation:[0,.04,1],top:[0,1,.00001],bottom:[0,-1,.00001],side:[1,0,.00001]};
 function reflections(renderer) {
   const canvas=document.createElement('canvas');
   canvas.width=512; canvas.height=256;
@@ -20,7 +20,25 @@ function reflections(renderer) {
   return target.texture;
 }
 
+function noiseTexture(text){
+  const canvas=document.createElement('canvas');
+  canvas.width=512;canvas.height=122;
+  const ctx=canvas.getContext('2d');
+  ctx.beginPath();ctx.roundRect(2,2,508,118,22);ctx.clip();
+  ctx.fillStyle='#ffde71';ctx.fillRect(0,0,288,122);
+  ctx.fillStyle='#125651';ctx.fillRect(288,0,224,122);
+  ctx.strokeStyle='#183f3b';ctx.lineWidth=7;ctx.strokeRect(0,0,512,122);
+  ctx.font='bold 80px Segoe UI, sans-serif';ctx.textBaseline='middle';ctx.textAlign='center';
+  ctx.fillStyle='#19332d';ctx.fillText(text.slice(0,3),145,63);
+  ctx.fillStyle='#fff';ctx.fillText(text.slice(3),400,63);
+  const texture=new T.CanvasTexture(canvas);
+  texture.colorSpace=T.SRGBColorSpace;
+  texture.anisotropy=4;
+  return texture;
+}
+
 export function createViewer(host, buttons, note, badge) {
+  let markTexture;
   const silverBack=true;
   let renderer, scene, camera, controls, object, contextLost=false, selected, magnification=1, referenceSpan=0;
   const fallback=document.createElement('img');
@@ -147,6 +165,16 @@ export function createViewer(host, buttons, note, badge) {
         geom.setIndex(part.i);geom.computeVertexNormals();
         object.add(new T.Mesh(geom,coat));
       }
+    }
+    host.dataset.marks=JSON.stringify((mesh.marks??[]).map(mark=>mark.text));
+    for(const mark of mesh.marks??[]){
+      markTexture??=noiseTexture(mark.text);
+      const material=new T.MeshBasicMaterial({map:markTexture,transparent:true,
+        toneMapped:false,side:T.FrontSide,polygonOffset:true,polygonOffsetFactor:-2});
+      const surface=new T.Mesh(new T.PlaneGeometry(mark.width,mark.height),material);
+      surface.rotation.x=Math.PI/2;
+      surface.position.set(...mark.position);
+      object.add(surface);
     }
     scene.add(object);
     camera.zoom=magnification;

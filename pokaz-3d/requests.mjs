@@ -1,4 +1,4 @@
-import {checkedLine,checkedRequest,finishNames,maxRows,hasNoiseOption,noiseLabel} from './validation.mjs';
+import {checkedLine,checkedRequest,finishNames,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs';
 const demo=document.body.dataset.pilot==='showcase';
 const key=demo?'domz-studio-showcase-spec-v1':'domz-director-pilot-specification-v1';
 const $=id=>document.getElementById(id);
@@ -42,13 +42,15 @@ export function initRequests(products,record,edit){
     $('requests-count').textContent=lines.length;
     $('requests-empty').hidden=lines.length>0;
     form.hidden=lines.length===0;
+    $('requests-specification').hidden=lines.length===0;
     $('requests-lines').replaceChildren(...lines.map((row,index)=>{
       const p=products.get(row.productKey);
-      const entry=ui('article','','request-row');entry.dataset.requestRow=row.productKey;
-      const detail=ui('div','');
+      const entry=ui('tr','','request-row');entry.dataset.requestRow=row.productKey;entry.dataset.rowId=row.id;entry.tabIndex=-1;
+      const detail=ui('td','');
       const list=p.fields.map(field=>field.label+' '+fmt.format(row.values[field.key])+' '+field.unit);
       list.push(finishNames[row.finish]);
       if(row.thickness!==null)list.push('лист '+fmt.format(row.thickness)+' мм');
+      list.push(...chimneyOptionsList(p,row.chimneyOptions));
       if(hasNoiseOption(p))list.push(noiseLabel+' — '+(row.noiseReduction?'да':'нет'));
       detail.append(ui('strong',p.name+' · '+row.qty+' шт.'),ui('p',list.join(' · ')));
       const tools=ui('div','','request-row-actions');
@@ -60,7 +62,7 @@ export function initRequests(products,record,edit){
         if(editing===row.id)editing=null;
         lines.splice(index,1);change();
       }));
-      entry.append(detail,tools);return entry;
+      const cell=ui('td','');cell.append(tools);entry.append(detail,cell);return entry;
     }));
   }
   function conditional(){
@@ -75,6 +77,16 @@ export function initRequests(products,record,edit){
   function capture(){
     const data=Object.fromEntries(new FormData(form));
     return {...data,installation:data.installation==='true'};
+  }
+  function revealRow(id){
+    if(!dialog.open)dialog.showModal();
+    requestAnimationFrame(()=>{
+      if(!dialog.open)return;
+      const row=$('requests-lines').querySelector('[data-row-id="'+id+'"]');
+      if(!row)return;
+      row.focus({preventScroll:true});
+      row.scrollIntoView({block:'nearest',behavior:'instant'});
+    });
   }
   $('requests-open').addEventListener('click',()=>dialog.showModal());
   form.addEventListener('change',conditional);
@@ -93,7 +105,7 @@ export function initRequests(products,record,edit){
         const output=await makeDownload(payload,products);
         const pdf=$('request-pdf');
         pdf.href=output.pdf;pdf.download=output.fileName;pdf.hidden=false;
-        result('PDF готов к скачиванию.','ok');return;
+        result('Демо-запрос подготовлен. Скачайте PDF.','ok');return;
       }
     }catch(error){result(error.message||(demo?'Повторите подготовку PDF.':'Запрос не принят. Повторите отправку.'),'error');}
     finally{sending=false;submit.disabled=false;}
@@ -110,7 +122,7 @@ export function initRequests(products,record,edit){
         const index=lines.findIndex(old=>old.id===editing);
         if(index<0)lines.push(line);else lines[index]=line;
         editing=null;change();
-        if(!dialog.open)dialog.showModal();
+        revealRow(line.id);
         return true;
       }catch(error){
         if(!dialog.open)dialog.showModal();

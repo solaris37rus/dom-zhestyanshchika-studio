@@ -1,4 +1,4 @@
-import {hasNoiseOption} from './validation.mjs';
+import {hasNoiseOption,hasChimneyOptions,chimneyOptions} from './validation.mjs';
 
 export function machineData(ref,order,products,finishNames){
   const {fulfillment,payment,installation}=order.conditions;
@@ -7,7 +7,9 @@ export function machineData(ref,order,products,finishNames){
     const result={id:String(index+1),productKey:line.productKey,title:product.name,quantity:line.qty,
       thicknessMm:line.thickness,ral:finishNames[line.finish],modelValues:v};
     if(hasNoiseOption(product))result.noiseReduction=line.noiseReduction===true;
-    if(/^smoke/.test(product.model)){
+    if(hasChimneyOptions(product)){
+      const {mesh,screen,outlet}=chimneyOptions(product,line.chimneyOptions);
+      result.chimneyOptions={mesh,screen:screen||outlet,outlet};
       Object.assign(result,{widthMm:v.width,lengthMm:v.depth,heightMm:v.height,riseMm:v.rise,overhangMm:v.overhang});
     }else if(['sill','baseDrip'].includes(product.model)){
       Object.assign(result,{lengthMm:v.length,depthMm:v.width});
