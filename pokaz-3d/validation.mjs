@@ -1,0 +1,61 @@
+export const sheetOptions=[.45,.50,.55];
+export const finishNames={zinc:'Цинк','7024':'RAL 7024','8017':'RAL 8017','9003':'RAL 9003',
+  '3005':'RAL 3005','6005':'RAL 6005','5005':'RAL 5005','8007':'RAL 8007','9005':'RAL 9005','7016':'RAL 7016',
+  rr32:'RR32',stainless:'Нержавеющая сталь',brownPhoto:'Коричневый по образцу',greenPhoto:'Зелёный по образцу',
+  graphitePhoto:'Графит по образцу',winePhoto:'Красный по образцу',darkPhoto:'Тёмный по образцу',metalPhoto:'Серебристый по образцу'};
+export const deliveryNames={pickup:'Самовывоз',delivery:'Доставка'};
+export const paymentNames={invoice:'Оплата по счёту для юрлица',cash:'Наличными'};
+export const maxRows=80;
+const noiseModels = new Set(['sill','baseDrip','smoke','smokeMesh','smokeGrille','smokeTrim']);
+export const hasNoiseOption=product=>noiseModels.has(product?.model);
+export const noiseLabel='Шумоподавление';
+export const priceOf=p=>p?.kind==='sku'&&/^\d[\d\s]*(?:[.,]\d{1,2})?\s*₽$/.test(p.price??'')?Number(p.price.replace(/[\s₽]/g,'').replace(',','.')):0;
+export const fixedConfiguration=(p,values,finish)=>
+  p.kind==='sku'&&p.finish===finish&&p.fields.every(field=>values[field.key]===field.value);
+export const needsSheet=(p,values,finish)=>Boolean(p.activeThickness&&!fixedConfiguration(p,values,finish));
+const validDim=(field,value)=>Number.isFinite(value)&&value>=field.min&&value<=field.max&&
+  (!field.options||field.options.includes(value))&&Math.abs((value-field.min)/field.step-Math.round((value-field.min)/field.step))<1e-6;
+const fail=message=>{throw new Error(message);};
+const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
+export function checkedLine(row,products){
+  const product=products.get(row?.productKey);
+  if(!product)fail('В спецификации неизвестное изделие.');
+  if(!/^[a-f0-9-]{36}$/.test(row.id??''))fail('Некорректный идентификатор позиции.');
+  if(!Number.isInteger(row.qty)||row.qty<1||row.qty>99)fail('Количество в позиции должно быть от 1 до 99.');
+  if(!own(finishNames,row.finish)||(product.spec?.supply&&row.finish!==product.finish))fail('Выберите доступное покрытие.');
+  const values=Object.fromEntries(product.fields.map(field=>{
+    const value=row.values?.[field.key];
+    if(!validDim(field,value))fail(product.name+' — проверьте поле «'+field.label+'».');
+    return [field.key,value];
+  }));
+  const fixed=fixedConfiguration(product,values,row.finish);
+  if(row.noiseReduction!==undefined&&typeof row.noiseReduction!=='boolean')fail('Некорректное значение шумоподавления.');
+  if(row.noiseReduction&&!hasNoiseOption(product))fail('Для этого изделия шумоподавление недоступно.');
+  const noise=hasNoiseOption(product)?{noiseReduction:row.noiseReduction===true}:{};
+  if(fixed&&priceOf(product)&&row.thickness===product.sheet&&!noise.noiseReduction)fail('Позиция с фиксированной ценой оформляется через корзину.');
+  if(needsSheet(product,values,row.finish)&&!sheetOptions.includes(row.thickness))fail('Выберите толщину листа 0,45, 0,50 или 0,55 мм.');
+  if(fixed&&row.thickness!==product.sheet)fail('Толщина готового изделия должна совпадать с каталогом.');
+  if(!fixed&&!product.activeThickness&&row.thickness!==null)fail('Для этой модели толщина листа не задаётся.');
+  return {id:row.id,productKey:product.productKey,values,finish:row.finish,thickness:row.thickness,qty:row.qty,...noise};
+}
+function field(fields,key,cap,required){
+  if(typeof fields[key]!=='string'||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(fields[key]))fail('Заполните контакты и условия запроса.');
+  const value=fields[key].trim();
+  if(value.length>cap||(required&&!value))fail('Заполните поле «'+({name:'Имя или организация',phone:'Телефон',address:'Адрес',invoice:'Данные для счёта',comment:'Комментарий'}[key])+'».');
+  return value;
+}
+export function checkedRequest(raw,products,{demo=false}={}){
+  if(!Array.isArray(raw?.lines)||!raw.lines.length||raw.lines.length>maxRows)fail('Нужна спецификация от 1 до '+maxRows+' позиций.');
+  const lines=raw.lines.map(row=>checkedLine(row,products));
+  if(new Set(lines.map(row=>row.id)).size!==lines.length)fail('В спецификации повторяется идентификатор позиции.');
+  const conditions=raw.conditions??{};
+  if(!own(deliveryNames,conditions.fulfillment)||!own(paymentNames,conditions.payment)||typeof conditions.installation!=='boolean')fail('Укажите получение, оплату и монтаж.');
+  const {fulfillment,payment,installation}=conditions;
+  if(demo)return {lines,conditions:{fulfillment,payment,installation}};
+  const name=field(conditions,'name',100,true),phone=field(conditions,'phone',30,true);
+  if(!/^\+?[\d ()-]+$/.test(phone)||phone.replace(/\D/g,'').length<7||phone.replace(/\D/g,'').length>15)fail('Укажите корректный телефон.');
+  const address=fulfillment==='delivery'||installation?field(conditions,'address',240,true):'';
+  const invoice=payment==='invoice'?field(conditions,'invoice',500,true):'';
+  const comment=field(conditions,'comment',500,false);
+  return {lines,conditions:{name,phone,fulfillment,payment,installation,address,invoice,comment}};
+}

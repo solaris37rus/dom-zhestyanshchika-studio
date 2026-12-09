@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head><meta name="referrer" content="no-referrer">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="description" content="Дом жестянщика. Каталог изделий со сменой размеров и интерактивным 3D-превью.">
+  <meta name="build" content="studio-showcase-noise-v1">
+  <title>Конструктор · Дом жестянщика</title>
+  <link rel="stylesheet" href="pilot.css">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="workbench.css?v=studio-showcase-noise-v1">
+  <link rel="stylesheet" href="editions.css?v=studio-showcase-noise-v1">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+  <script type="module" src="workbench.mjs?v=studio-showcase-noise-v1"></script>
+</head>
+<body data-edition="wizard" data-pilot="showcase">
+  <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
+  <header class="site-head">
+    <div class="page head-inner">
+      <a href="./" class="brand"><img src="logo.svg" alt=""><span>Дом<br>жестянщика</span></a>
+      <span class="edition-name">Демо</span>
+      <nav aria-label="Меню"><a href="./">Конструктор</a><a href="catalog.html">Каталог</a></nav>
+      <button type="button" id="cart-open" aria-haspopup="dialog">Корзина <b id="cart-count">0</b></button>
+      <button type="button" id="requests-open" aria-haspopup="dialog">Запросы <b id="requests-count">0</b></button>
+    </div>
+  </header>
+  <main class="page">
+    <header class="intro">
+      <div><h1>Конструктор</h1></div>
+      <p id="intro-copy">Настройте изделие по шагам и сравните выбранный цвет с оцинковкой в 3D.</p>
+    </header>
+    <p id="app-status" role="status">Загружаем каталог…</p>
+    <div id="workbench" class="workbench studio-flow" hidden>
+<div class="studio-visual">
+<aside id="preview" class="preview panel" aria-labelledby="preview-title">
+        <div class="viewer-wrap"><div class="stage-head"><h2 id="preview-title">3D-модель</h2><button id="fullscreen-toggle" type="button" aria-pressed="false">На весь экран</button><span id="renderer-label">Ориентировочная форма</span></div>
+        <p id="compare-label" class="compare-label" hidden>Сейчас в 3D показана оцинковка</p><div id="stage"><p id="stage-note" role="status">Готовим модель…</p></div>
+        <div class="view-tools" aria-label="Управление видом">
+          <button data-view="front" type="button">3/4</button><button data-view="elevation" type="button">Спереди</button><button data-view="top" type="button">Сверху</button>
+          <button data-view="bottom" type="button">Снизу</button><button data-view="side" type="button">Сбоку</button><button data-view="out" type="button" aria-label="Уменьшить масштаб">−</button><button data-view="in" type="button" aria-label="Увеличить масштаб">+</button>
+        </div>
+        </div><div class="recap">
+          <div class="product-meta" id="product-meta"></div><h2 id="product-name"></h2>
+          <p class="muted" id="product-detail" hidden></p>
+          <dl id="summary"></dl>
+          <div id="photos" hidden></div>
+          <div id="source-links" class="source-links"></div>
+          <p id="price-info" class="price-info"></p>
+          <div class="recap-actions"><button class="primary" id="request" type="button" hidden></button></div>
+          <p class="muted" id="recap-help">Позиции на расчёт можно объединить в одну спецификацию.</p>
+        </div>
+      </aside>
+</div>
+<div class="studio-panel">
+<header class="flow-head"><p id="flow-progress" tabindex="-1"></p><nav class="wizard-steps" aria-label="Шаги подбора" id="steps" hidden></nav></header>
+<section id="selection" class="panel selection" aria-labelledby="selection-title">
+        <div class="panel-head"><h2 id="selection-title">Модель</h2><button id="all-models" type="button">Все изделия</button></div>
+        <div class="filter-tools" id="filters" hidden>
+          <label><span>Поиск</span><input type="search" id="search" placeholder="Название, размер, RAL или SKU"></label>
+          <label><span>Раздел</span><select id="category"><option value="">Все разделы</option></select></label>
+          <label><span>Подраздел</span><select id="group"><option value="">Все подразделы</option></select></label>
+        </div>
+        <p id="result-count" class="muted" hidden></p>
+        <div id="models" class="products"></div>
+        <button type="button" id="more" hidden>Показать ещё</button>
+      </section>
+<section id="settings" class="panel settings" aria-label="Параметры изделия">
+        <section id="dimension-block"><h2>Размер</h2><p class="muted" id="dimension-tip">Допустимый диапазон указан под каждым полем.</p>
+          <div class="presets" id="presets"></div><div id="dimensions" class="fields"></div></section>
+        <section id="finish-block"><h2>Покрытие и количество</h2><div id="finishes" class="swatches" role="group" aria-label="Цвет покрытия"></div><p id="finish-name" class="muted"></p><button id="compare-zinc" type="button" aria-pressed="false" hidden>Сравнить с оцинковкой</button>
+          <div class="extra-option" id="noise-option" hidden>
+  <h3>Дополнительные опции</h3>
+  <label><input id="noise-reduction" type="checkbox" aria-describedby="noise-note"> Шумоподавление</label>
+  <p id="noise-note">Исполнение согласуем при расчёте.</p>
+</div>
+<div class="fields close-fields"><label id="thickness-field">Толщина листа<select id="thickness"><option value="">По спецификации</option><option value="0.45">0,45 мм</option><option value="0.5">0,50 мм</option><option value="0.55">0,55 мм</option></select></label>
+          <label>Количество, шт.<input id="qty" type="number" min="1" max="99" step="1" value="1" inputmode="numeric"></label></div>
+        </section>
+        <section id="review-block" hidden><h2>Проверьте комплектацию</h2><p>Проверьте параметры и добавьте позицию в спецификацию.</p></section>
+        <div class="step-actions" id="step-actions" hidden><button id="back" type="button">Назад</button><button class="primary" id="next" type="button">Далее</button></div>
+        <p id="validation" class="validation" role="status" hidden></p>
+      </section>
+</div>
+    </div>
+</main>
+  <footer><div class="page">Дом жестянщика · Демонстрационная версия</div></footer>
+<dialog id="preview-expanded" aria-label="Полноэкранный просмотр"></dialog>
+  <dialog id="cart" aria-labelledby="cart-title"><div class="panel-head"><h2 id="cart-title">Корзина</h2><form method="dialog"><button type="submit">Закрыть</button></form></div><div id="cart-rows"></div><p id="cart-total" aria-live="polite"></p><button type="button" id="export-cart">Скачать черновик корзины</button></dialog>
+<dialog id="requests" class="request-dialog" aria-labelledby="requests-title">
+    <div class="panel-head"><h2 id="requests-title">Спецификация запроса</h2><form method="dialog"><button type="submit">Закрыть</button></form></div>
+    <p id="requests-empty">Добавьте изделия, которым нужен расчёт стоимости.</p>
+    <div id="requests-lines" class="request-lines"></div>
+    <form id="request-form" hidden>
+      <h3>Условия заказа</h3>
+      <div class="request-fields">
+        <label>Получение<select name="fulfillment"><option value="pickup">Самовывоз</option><option value="delivery">Доставка</option></select></label>
+        <label>Оплата<select name="payment"><option value="cash">Наличными</option><option value="invoice">По счёту для юрлица</option></select></label>
+        <label>Монтаж<select name="installation"><option value="false">Не нужен</option><option value="true">Нужен</option></select></label>
+      </div>
+      <div class="request-actions"><button type="submit" class="primary" id="send-request">Подготовить PDF</button><span>PDF формируется в браузере.</span></div>
+    </form>
+    <p role="status" id="request-result" tabindex="-1"></p>
+    <a class="button" id="request-pdf" hidden>Скачать PDF заявки</a>
+  </dialog>
+
+  <noscript><p class="page">Для интерактивного каталога включите JavaScript.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,121 @@
+import {checkedLine,checkedRequest,finishNames,maxRows,hasNoiseOption,noiseLabel} from './validation.mjs';
+const demo=document.body.dataset.pilot==='showcase';
+const key=demo?'domz-studio-showcase-spec-v1':'domz-director-pilot-specification-v1';
+const $=id=>document.getElementById(id);
+function load(){
+  try{return JSON.parse(localStorage.getItem(key))??{};}catch{return {};}
+}
+function put(value){
+  try{localStorage.setItem(key,JSON.stringify(value));}catch{/* The current page still holds the specification. */}
+}
+const ui=(tag,text,className)=>{
+  const node=document.createElement(tag);node.textContent=text;
+  if(className)node.className=className;
+  return node;
+};
+const button=(text,handler)=>{
+  const b=ui('button',text);b.type='button';b.addEventListener('click',handler);return b;
+};
+const fmt=new Intl.NumberFormat('ru',{maximumFractionDigits:2});
+export function initRequests(products,record,edit){
+  const saved=load();
+  const lines=(Array.isArray(saved.lines)?saved.lines:[]).slice(0,maxRows).flatMap(row=>{
+    try{return [checkedLine(row,products)];}catch{return [];}
+  });
+  const form=$('request-form'), dialog=$('requests'), controls=form.elements;
+  let editing=null,sending=false,pending=saved.pending??null;
+  const saveDraft=()=>put({lines,pending});
+  const result=(text,state='')=>{
+    const out=$('request-result');out.textContent=text;out.dataset.state=state;
+    if(state)out.focus({preventScroll:true});
+  };
+  function resetResult(){
+    result('');
+    const pdf=$('request-pdf');
+    if(demo&&pdf.href.startsWith('blob:'))URL.revokeObjectURL(pdf.href);
+    pdf.hidden=true;pdf.removeAttribute('href');
+  }
+  function change(){
+    pending=null;saveDraft();resetResult();paint();
+  }
+  function paint(){
+    $('requests-count').textContent=lines.length;
+    $('requests-empty').hidden=lines.length>0;
+    form.hidden=lines.length===0;
+    $('requests-lines').replaceChildren(...lines.map((row,index)=>{
+      const p=products.get(row.productKey);
+      const entry=ui('article','','request-row');entry.dataset.requestRow=row.productKey;
+      const detail=ui('div','');
+      const list=p.fields.map(field=>field.label+' '+fmt.format(row.values[field.key])+' '+field.unit);
+      list.push(finishNames[row.finish]);
+      if(row.thickness!==null)list.push('лист '+fmt.format(row.thickness)+' мм');
+      if(hasNoiseOption(p))list.push(noiseLabel+' — '+(row.noiseReduction?'да':'нет'));
+      detail.append(ui('strong',p.name+' · '+row.qty+' шт.'),ui('p',list.join(' · ')));
+      const tools=ui('div','','request-row-actions');
+      tools.append(button('Изменить',()=>{
+        if(sending)return;
+        editing=row.id;dialog.close();edit(row);
+      }),button('Убрать',()=>{
+        if(sending)return;
+        if(editing===row.id)editing=null;
+        lines.splice(index,1);change();
+      }));
+      entry.append(detail,tools);return entry;
+    }));
+  }
+  function conditional(){
+    if(demo)return;
+    const needAddress=controls.fulfillment.value==='delivery'||controls.installation.value==='true';
+    const needInvoice=controls.payment.value==='invoice';
+    for(const [field,needed] of [['address',needAddress],['invoice',needInvoice]]){
+      $('request-'+field).hidden=!needed;
+      controls[field].required=needed;controls[field].disabled=!needed;
+    }
+  }
+  function capture(){
+    const data=Object.fromEntries(new FormData(form));
+    return {...data,installation:data.installation==='true'};
+  }
+  $('requests-open').addEventListener('click',()=>dialog.showModal());
+  form.addEventListener('change',conditional);
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(sending)return;
+    let payload;
+    try{payload=checkedRequest({lines,conditions:capture()},products,{demo});}catch(error){result(error.message,'error');return;}
+    sending=true;
+    const submit=$('send-request');submit.disabled=true;
+    result(demo?'Формируем PDF…':'Формируем PDF и передаём тестовое письмо…');
+    try{
+      if(demo){
+        resetResult();
+        const {makeDownload}=await import('./browser-pdf.mjs');
+        const output=await makeDownload(payload,products);
+        const pdf=$('request-pdf');
+        pdf.href=output.pdf;pdf.download=output.fileName;pdf.hidden=false;
+        result('PDF готов к скачиванию.','ok');return;
+      }
+    }catch(error){result(error.message||(demo?'Повторите подготовку PDF.':'Запрос не принят. Повторите отправку.'),'error');}
+    finally{sending=false;submit.disabled=false;}
+  });
+  conditional();paint();
+  return {
+    get editing(){return editing;},
+    cancelEdit(){editing=null;},
+    save(state){
+      try{
+        if(sending)throw Error('Дождитесь окончания отправки.');
+        if(!editing&&lines.length>=maxRows)throw Error('В одной спецификации максимум '+maxRows+' позиций.');
+        const line=checkedLine({...record(state),id:editing??crypto.randomUUID()},products);
+        const index=lines.findIndex(old=>old.id===editing);
+        if(index<0)lines.push(line);else lines[index]=line;
+        editing=null;change();
+        if(!dialog.open)dialog.showModal();
+        return true;
+      }catch(error){
+        if(!dialog.open)dialog.showModal();
+        result(error.message,'error');return false;
+      }
+    }
+  };
+}
