@@ -265,6 +265,49 @@ function centered(parts,marks=[]){
  for(const mark of marks)mark.position=sub(mark.position,c);
  return nonempty;
 }
+function grillePosts(part,rivets,width,depth,base,top,attach){
+ const corners=rectangle(width,depth,base);
+ for(const p of corners){
+  for(const axis of [0,2]){
+   const inside=[0,0,0];inside[axis]=-Math.sign(p[axis])*32;
+   const q=rest(p,top);
+   panel(part,[p,add(p,inside),add(q,inside),q]);
+  }
+  attach(p.map((value,axis)=>axis===1?top:value-Math.sign(value)*4));
+ }
+ const spans=depth>1200?Math.ceil(depth/600):1;
+ for(const x of [-width/2,width/2]){
+  for(let i=1;i<spans;i++){
+   const z=-depth/2+i*depth/spans, p=[x-Math.sign(x)*2,base,z];
+   bar(part,p,rest(p,top),22,4,[1,0,0]);
+   screw(rivets,add(p,[-Math.sign(x)*4,4,0]));
+   attach(rest(p,top));
+  }
+ }
+ return Array.from({length:spans+1},(_,i)=>i*depth/spans);
+}
+function internalDuct(part,half,base,level){
+ const duct=create('#aeb8bb',.7,.4);
+ duct.role='internalDuct';duct.sheet=part.sheet;
+ const count=48, radius=half;
+ const point=(i,y)=>[Math.cos(2*Math.PI*i/count)*radius,y,Math.sin(2*Math.PI*i/count)*radius];
+ for(let i=0;i<count;i++)panel(duct,[point(i,base),point(i+1,base),point(i+1,level),point(i,level)]);
+ return duct;
+}
+function pilotLouvers(body,rivets,w,d,bottom,top){
+ const interval=(top-bottom)/4;
+ return Array.from({length:4},(_,i)=>{
+  const y=bottom+i*interval,L=Math.min(13,interval*.42);
+  const blade=create(body.color,body.metal,body.rough);
+  blade.sheet=body.sheet;blade.role='trimBand';
+  ring(blade,w-26,d-26,y+L,w+46,d+46,y+4);
+  ring(blade,w+46,d+46,y+4,w+46,d+46,y-3);
+  ring(blade,w+46,d+46,y-3,w+40,d+40,y-4);
+  visibleFasteners(rivets,w+46,d+46,y,2);
+  return blade;
+ });
+}
+
 function roofLining(part,width,depth,level,opening){
  const liner=create(part.color,part.metal,part.rough);
  liner.sheet=part.sheet;liner.coatedInside=true;liner.role="screen";
@@ -376,7 +419,8 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  ring(lining,width,depth,base,width-2*inset,depth-2*inset,base);
  const datum=rectangle(width,depth,base);
 
- const outlet=p.addons?.outlet?Math.min(71,width*.18,depth*.18):0;
+ const outlet=p.addons?.outlet?(p.addons.outletSize??125)/2:0;
+ let supportPositions;
  const screened=Boolean(p.addons?.screen||outlet);
  const cover=create(color,metal,rough);
  cover.sheet=sheet;cover.role="roof";
@@ -385,6 +429,7 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  const liningLevel=roof-17;
  const parts=[body,details,skirt,lining,cover,rivets,roofRivets];
  if(screened)parts.push(roofLining(body,width,depth,liningLevel,outlet));
+ if(outlet&&p.addons.pipe)parts.push(internalDuct(body,outlet,base,liningLevel-sheet));
  const roofUnderside=hippedUnderside(roofWidth,roofDepth,roof,rise,sheet);
  const roofTabs=create(color,metal,rough);
  roofTabs.role="roofSupportJoints";
@@ -423,7 +468,8 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  }else{
   supports.role="foldedSupports";
   const reach=type==="trim"?0:7;
-  foldedSupports(supports,rivets,width,depth,base,roof-7,reach,type==="grille"?44:type==="open"?46:34,tabToRoof);
+  if(type==='grille')supportPositions=grillePosts(supports,rivets,width,depth,base,roof-7,tabToRoof);
+  else foldedSupports(supports,rivets,type==='trim'?width-30:width,type==='trim'?depth-30:depth,base,roof-7,reach,type==='open'?46:20,tabToRoof);
   if(type==="grille"){
    const frames=create(color,metal,.43),blades=create(color,metal,.56);
    frames.sheet=sheet;blades.sheet=sheet;
@@ -436,7 +482,7 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
    flashing.sheet=sheet;flashing.role="flashing";
    ring(flashing,width+58,depth+58,base-3,width+58,depth+58,base+2);
    ring(flashing,width+58,depth+58,base+2,width-8,depth-8,base+9);
-   parts.push(flashing,...capBands(body,width+36,depth+36,base+16,roof-10));
+   parts.push(flashing,...pilotLouvers(body,rivets,width,depth,base+16,roof-10));
   }
  }
  parts.push(supports,roofTabs);
@@ -444,7 +490,7 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
    text:"ШумOff",position:[0,base-sheet-.3,depth/2-inset/2],
    width:Math.min(135,width*.67),height:Math.min(28,inset*.86)
  }]:[];
- return {family:"chimney-cap-"+type,parts:parts.filter(part=>part.i.length),datum,marks};
+ return {family:"chimney-cap-"+type,parts:parts.filter(part=>part.i.length),datum,marks,supportPositions};
 }
 
 export function chimney(p){

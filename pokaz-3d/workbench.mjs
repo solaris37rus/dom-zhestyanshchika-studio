@@ -1,8 +1,8 @@
-import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText} from './validation.mjs?v=studio-showcase-spec-v4';
-import {workshopOrder} from './palette.mjs?v=studio-showcase-spec-v4';
-import {initRequests} from './requests.mjs?v=studio-showcase-spec-v4';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-showcase-spec-v4';
-import {createViewer} from './viewer.mjs?v=studio-showcase-spec-v4';
+import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-director-v5';
+import {workshopOrder} from './palette.mjs?v=studio-director-v5';
+import {initRequests} from './requests.mjs?v=studio-director-v5';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-director-v5';
+import {createViewer} from './viewer.mjs?v=studio-director-v5';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];
@@ -151,7 +151,7 @@ function clearInvalid() {
   $$('.fields [aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
   $('validation').hidden=true;
 }
-function validForAction() {return balance(state.p.fields)&&$('settings').querySelector('[aria-invalid="true"]')===null&&(step<2||!needsSheet(state.p,state.values,state.finish)||sheetOptions.includes(state.thickness));}
+function validForAction() {return balance(state.p.fields)&&$('settings').querySelector('[aria-invalid="true"]')===null&&(step<2||outletFits(state.values,state.chimneyOptions))&&(step<2||!needsSheet(state.p,state.values,state.finish)||sheetOptions.includes(state.thickness));}
 function refresh() {
   paintRecap();
   scheduleMesh();
@@ -252,7 +252,9 @@ function paintChimneyOptions(){
   $("pilot-addon-screen").checked=options.screen||options.outlet;
   $("pilot-addon-screen").disabled=options.outlet;
   $("pilot-addon-outlet").checked=options.outlet;
-  $("pilot-outlet-note").hidden=!options.outlet;
+  $("pilot-outlet-fields").hidden=!options.outlet;
+  $("pilot-outlet-size").value=options.outletSize??"";
+  $("pilot-addon-pipe").checked=options.pipe===true;
 }
 function paintInputs() {
   const p=state.p;
@@ -352,6 +354,9 @@ function syncSheet() {
 }
 function paintRecap() {
   syncSheet();
+  const outletValid=outletFits(state.values,state.chimneyOptions);
+  $('pilot-outlet-error').hidden=outletValid;
+  $('pilot-outlet-error').textContent=outletValid?'':'Укажите целую сторону квадрата, которая помещается в экране эскиза.';
   const s=state,p=s.p;
   $('preview').dataset.productKey=p.productKey;
   $('product-name').textContent=p.name;
@@ -396,7 +401,7 @@ function paintRecap() {
   }
   const valid=validForAction();
   const total=valid?amount(s):0;
-  $('price-info').textContent=!valid?'Проверьте введённые значения':total?'По каталогу · '+money.format(total):'Стоимость по запросу';
+  $('price-info').textContent=!valid?'Проверьте введённые значения':total?'По каталогу · '+money.format(total):p.model==='smokeGrille'?'':'Стоимость по запросу';
   const request=$('request');
   request.textContent=total?'В корзину':requests?.editing?'Сохранить в запросах':'В запросы';
   request.hidden=step!==lastStep&&!(fromCatalog&&total);
@@ -416,6 +421,7 @@ function scheduleMesh() {
     const s=state;
     const finish=compareZinc?'zinc':s.finish??'zinc';
     const options=hasChimneyOptions(s.p)?{...s.chimneyOptions,noiseReduction:s.noiseReduction}:undefined;
+    if(options&&!outletFits(s.values,options)){options.outlet=false;options.screen=true;}
     const signature=JSON.stringify([s.p.productKey,s.values,finish,s.thickness,options]);
     if(signature===lastMeshKey)return;
     lastMeshKey=signature;
@@ -596,8 +602,13 @@ async function init() {
     state[key]=event.target.value.trim();paintRecap();
   });
   $('noise-reduction').addEventListener('change',()=>{state.noiseReduction=$('noise-reduction').checked;refresh();});
-  for(const name of ['mesh','screen','outlet'])$('pilot-addon-'+name).addEventListener('change',event=>{
+  for(const name of ['mesh','screen','outlet','pipe'])$('pilot-addon-'+name).addEventListener('change',event=>{
     state.chimneyOptions[name]=event.target.checked;paintChimneyOptions();refresh();
+  });
+  $('pilot-outlet-size').addEventListener('input',event=>{
+    const input=event.target;
+    state.chimneyOptions.outletSize=input.validity.badInput?NaN:input.value===''?null:input.valueAsNumber;
+    refresh();
   });
   $('qty').addEventListener('input',()=>{
     const n=$('qty').valueAsNumber;

@@ -1,4 +1,4 @@
-import {checkedLine,checkedRequest,finishText,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-showcase-spec-v4';
+import {checkedLine,checkedRequest,finishText,finishDetails,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-director-v5';
 const demo=document.body.dataset.pilot==='showcase';
 const key=demo?'domz-studio-showcase-spec-v1':'domz-director-pilot-specification-v1';
 const $=id=>document.getElementById(id);
@@ -53,17 +53,28 @@ export function initRequests(products,record,edit,add){
       if(row.thickness!==null)list.push('лист '+fmt.format(row.thickness)+' мм');
       list.push(...chimneyOptionsList(p,row.chimneyOptions));
       if(hasNoiseOption(p))list.push(noiseLabel+' — '+(row.noiseReduction?'да':'нет'));
-      detail.append(ui('strong',p.name+' · '+row.qty+' шт.'),ui('p',list.join(' · ')));
+      const important=p.fields.filter(field=>['width','depth','length','diameter'].includes(field.key)).slice(0,2);
+      const short=[important.map(field=>fmt.format(row.values[field.key])).join(' × ')+(important.length?' мм':''),finishDetails(row.finish).code??finishText(row.finish)].filter(Boolean);
+      const more=ui('details','');more.append(ui('summary','Параметры'),ui('p',list.join(' · ')));
+      detail.append(ui('strong',p.name),ui('p',short.join(' · ')),more);
+      const qtyCell=ui('td','','request-qty');
+      const qty=ui('input','');qty.type='number';qty.min='1';qty.max='99';qty.step='1';qty.value=row.qty;qty.inputMode='numeric';
+      qty.setAttribute('aria-label','Количество, шт. — '+p.name);
+      qty.addEventListener('change',()=>{
+        if(sending||!qty.checkValidity()||!Number.isInteger(qty.valueAsNumber)){qty.value=row.qty;return;}
+        row.qty=qty.valueAsNumber;pending=null;saveDraft();resetResult();
+      });
+      qtyCell.append(qty);
       const tools=ui('div','','request-row-actions');
       tools.append(button('Изменить',()=>{
         if(sending)return;
         editing=row.id;edit(row);
-      }),button('Убрать',()=>{
+      }),button('Удалить',()=>{
         if(sending)return;
         if(editing===row.id)editing=null;
         lines.splice(index,1);change();
       }));
-      const cell=ui('td','');cell.append(tools);entry.append(detail,cell);return entry;
+      const cell=ui('td','');cell.append(tools);entry.append(detail,qtyCell,cell);return entry;
     }));
   }
   function conditional(){
@@ -109,7 +120,7 @@ export function initRequests(products,record,edit,add){
     try{
       if(demo){
         resetResult();
-        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-showcase-spec-v4');
+        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-director-v5');
         const output=await makeDownload(payload,products);
         const pdf=$('request-pdf');
         pdf.href=output.pdf;pdf.download=output.fileName;pdf.hidden=false;

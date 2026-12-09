@@ -1,5 +1,5 @@
-import {deliveryNames,paymentNames,finishText,hasNoiseOption,chimneyOptionsList} from './validation.mjs?v=studio-showcase-spec-v4';
-import {machineData} from './spec-pdf-values.mjs?v=studio-showcase-spec-v4';
+import {deliveryNames,paymentNames,finishText,hasNoiseOption,chimneyOptionsList} from './validation.mjs?v=studio-director-v5';
+import {machineData} from './spec-pdf-values.mjs?v=studio-director-v5';
 
 function loadScript(path){
   return new Promise((resolve,reject)=>{
@@ -13,7 +13,7 @@ function loadScript(path){
 let library;
 function pdfLibrary(){
   if(!library){
-    library=loadScript('./vendor/pdfmake.min.js?v=studio-showcase-spec-v4').then(()=>loadScript('./vendor/vfs_fonts.js?v=studio-showcase-spec-v4'))
+    library=loadScript('./vendor/pdfmake.min.js?v=studio-director-v5').then(()=>loadScript('./vendor/vfs_fonts.js?v=studio-director-v5'))
       .catch(error=>{library=null;throw error;});
   }
   return library;

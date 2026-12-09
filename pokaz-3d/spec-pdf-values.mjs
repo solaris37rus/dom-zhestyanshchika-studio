@@ -1,4 +1,4 @@
-import {hasNoiseOption,hasChimneyOptions,chimneyOptions,finishDetails} from './validation.mjs?v=studio-showcase-spec-v4';
+import {hasNoiseOption,hasChimneyOptions,chimneyOptions,finishDetails} from './validation.mjs?v=studio-director-v5';
 
 export function machineData(ref,order,products){
   const {fulfillment,payment,installation}=order.conditions;
@@ -11,8 +11,8 @@ export function machineData(ref,order,products){
     if(line.maker)result.metalManufacturer=line.maker;
     if(hasNoiseOption(product))result.noiseReduction=line.noiseReduction===true;
     if(hasChimneyOptions(product)){
-      const {mesh,screen,outlet}=chimneyOptions(product,line.chimneyOptions);
-      result.chimneyOptions={mesh,screen:screen||outlet,outlet};
+      const options=chimneyOptions(product,line.chimneyOptions);
+      result.chimneyOptions={...options,screen:options.screen||options.outlet};
       Object.assign(result,{widthMm:v.width,lengthMm:v.depth,heightMm:v.height,riseMm:v.rise,overhangMm:v.overhang});
     }else if(['sill','baseDrip'].includes(product.model)){
       Object.assign(result,{lengthMm:v.length,depthMm:v.width});

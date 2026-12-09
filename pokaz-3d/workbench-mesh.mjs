@@ -1,8 +1,8 @@
-import {workshopPalette} from './palette.mjs?v=studio-showcase-spec-v4';
-import {chimney} from './geometry/chimney.js?v=studio-showcase-spec-v4';
-import {gutter} from './geometry/gutter.js?v=studio-showcase-spec-v4';
-import {profiles} from './geometry/profiles.js?v=studio-showcase-spec-v4';
-import {hardware} from './geometry/hardware.js?v=studio-showcase-spec-v4';
+import {workshopPalette} from './palette.mjs?v=studio-director-v5';
+import {chimney} from './geometry/chimney.js?v=studio-director-v5';
+import {gutter} from './geometry/gutter.js?v=studio-director-v5';
+import {profiles} from './geometry/profiles.js?v=studio-director-v5';
+import {hardware} from './geometry/hardware.js?v=studio-director-v5';
 
 export const paints = {
   zinc: ['Оцинковка', '#acb5b9'], '7024': ['RAL 7024', '#484c53'],

@@ -1,4 +1,4 @@
-import {workshopPalette} from './palette.mjs?v=studio-showcase-spec-v4';
+import {workshopPalette} from './palette.mjs?v=studio-director-v5';
 
 export const sheetOptions=[.45,.50,.55];
 export const finishNames={zinc:'Цинк','7024':'RAL 7024','8017':'RAL 8017','9003':'RAL 9003',
@@ -25,12 +25,19 @@ const chimneyModels=new Set(['smoke','smokeMesh','smokeGrille','smokeTrim']);
 export const hasChimneyOptions=product=>chimneyModels.has(product?.model);
 export const hasNoiseOption=product=>hasChimneyOptions(product)||['sill','baseDrip'].includes(product?.model);
 export function chimneyOptions(product,options={}){
-  return {mesh:product.model==='smokeMesh'||options.mesh===true,screen:options.screen===true,outlet:options.outlet===true};
+  const outlet=options.outlet===true;
+  return {mesh:product.model==='smokeMesh'||options.mesh===true,screen:options.screen===true,outlet,
+    ...(outlet?{outletSize:options.outletSize??null,pipe:options.pipe===true}:{})};
+}
+export function outletFits(values,options){
+  if(!options.outlet)return true;
+  const size=options.outletSize??125;
+  return Number.isInteger(size)&&size>0&&size<Math.min(values.width,values.depth);
 }
 export function chimneyOptionsList(product,options){
   if(!hasChimneyOptions(product))return [];
-  const {mesh,screen,outlet}=chimneyOptions(product,options);
-  return [mesh&&'Сетка',(screen||outlet)&&'Экран',outlet&&'Выпуск для дыма'].filter(Boolean);
+  const {mesh,screen,outlet,outletSize,pipe}=chimneyOptions(product,options);
+  return [mesh&&'Сетка',(screen||outlet)&&'Экран',outlet&&('Выпуск для дыма · '+(outletSize===null?'Размер не указан':outletSize+' × '+outletSize+' мм')),pipe&&'Примыкание основной трубы'].filter(Boolean);
 }
 export function hasChimneyExtras(product,options){
   const {mesh,screen,outlet}=chimneyOptions(product,options);
@@ -66,10 +73,11 @@ export function checkedLine(row,products){
   const noise=hasNoiseOption(product)?{noiseReduction:row.noiseReduction===true}:{};
   const rawOptions=row.chimneyOptions;
   if(rawOptions!==undefined&&(!hasChimneyOptions(product)||!rawOptions||Array.isArray(rawOptions)||
-    typeof rawOptions!=='object'||Object.keys(rawOptions).some(key=>!['mesh','screen','outlet'].includes(key)||typeof rawOptions[key]!=='boolean'))){
+    typeof rawOptions!=='object'||Object.keys(rawOptions).some(key=>key==='outletSize'?rawOptions[key]!==null&&!Number.isInteger(rawOptions[key]):!['mesh','screen','outlet','pipe'].includes(key)||typeof rawOptions[key]!=='boolean'))){
     fail('Некорректные опции дымника.');
   }
   const options=hasChimneyOptions(product)?{chimneyOptions:chimneyOptions(product,rawOptions)}:{};
+  if(options.chimneyOptions&&!outletFits(values,options.chimneyOptions))fail('Квадрат выпуска должен помещаться в экране эскиза.');
   if(fixed&&priceOf(product)&&row.thickness===product.sheet&&!texture&&!maker&&!noise.noiseReduction&&!hasChimneyExtras(product,rawOptions))fail('Позиция с фиксированной ценой оформляется через корзину.');
   if(needsSheet(product,values,finish)&&!sheetOptions.includes(row.thickness))fail('Выберите толщину листа 0,45, 0,50 или 0,55 мм.');
   if(fixed&&row.thickness!==product.sheet)fail('Толщина готового изделия должна совпадать с каталогом.');

@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="description" content="Дом жестянщика. Каталог изделий со сменой размеров и интерактивным 3D-превью.">
-  <meta name="build" content="studio-showcase-spec-v4">
+  <meta name="build" content="studio-director-v5">
   <title>Конструктор · Дом жестянщика</title>
-  <link rel="stylesheet" href="pilot.css?v=studio-showcase-spec-v4">
+  <link rel="stylesheet" href="pilot.css?v=studio-director-v5">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="workbench.css?v=studio-showcase-spec-v4">
-  <link rel="stylesheet" href="editions.css?v=studio-showcase-spec-v4">
+  <link rel="stylesheet" href="workbench.css?v=studio-director-v5">
+  <link rel="stylesheet" href="editions.css?v=studio-director-v5">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="workbench.mjs?v=studio-showcase-spec-v4"></script>
+  <script type="module" src="workbench.mjs?v=studio-director-v5"></script>
 </head>
 <body data-edition="wizard" data-pilot="showcase">
   <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
@@ -79,7 +79,14 @@
     <label><input id="pilot-addon-mesh" type="checkbox"> Добавить сетку</label>
     <label><input id="pilot-addon-screen" type="checkbox"> Добавить экран</label>
     <label><input id="pilot-addon-outlet" type="checkbox"> Выпуск для дыма</label>
-    <p id="pilot-outlet-note" hidden>Для выпуска экран включается автоматически.</p>
+    <div id="pilot-outlet-fields" hidden>
+      <p>Для выпуска экран включается автоматически.</p>
+      <label class="outlet-size">Сторона квадратного выпуска, мм (необязательно)
+        <input id="pilot-outlet-size" type="number" step="1" min="1" inputmode="numeric" placeholder="125 в эскизе">
+      </label>
+      <p id="pilot-outlet-error" role="status" hidden></p>
+      <label><input id="pilot-addon-pipe" type="checkbox"> Примыкание основной трубы</label>
+    </div>
   </div>
   <label><input id="noise-reduction" type="checkbox" aria-describedby="noise-note"> Шумоподавление</label>
   <p id="noise-note">Исполнение согласуем при расчёте.</p>
@@ -103,9 +110,9 @@
     </div>
     <div id="requests-specification" class="request-lines">
       <table class="request-table" aria-label="Позиции спецификации">
-        <thead><tr><th scope="col">Изделие и параметры</th><th scope="col">Действия</th></tr></thead>
+        <thead><tr><th scope="col">Изделие и параметры</th><th scope="col">Шт.</th><th scope="col">Действия</th></tr></thead>
         <tbody id="requests-lines"></tbody>
-        <tbody id="requests-empty"><tr><td colspan="2">Спецификация пока пуста. Выберите изделие в конструкторе и подтвердите параметры.</td></tr></tbody>
+        <tbody id="requests-empty"><tr><td colspan="3">Спецификация пока пуста. Выберите изделие в конструкторе и подтвердите параметры.</td></tr></tbody>
       </table>
     </div>
     <form id="request-form">

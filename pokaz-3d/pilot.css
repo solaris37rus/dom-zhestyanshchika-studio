@@ -37,6 +37,18 @@
 #chimney-options{display:grid;gap:5px;margin-bottom:9px}#chimney-options input:disabled{opacity:.55}
 #chimney-options label{width:auto}#chimney-options input[type=checkbox]{width:18px;height:18px;min-width:18px;min-height:18px;flex-shrink:0;margin:0}
 .request-row p,.request-row strong{overflow-wrap:anywhere}
+.request-row details summary{cursor:pointer;color:#285d53;font-size:.79rem}
+.request-qty{width:76px}.request-qty input{width:100%;min-width:0;padding:5px;border:1px solid #9cafae;border-radius:4px;background:white;color:#203638}
+#pilot-outlet-fields .outlet-size{display:grid;justify-items:start;gap:4px}
+#pilot-outlet-size{max-width:175px}
+#pilot-outlet-error{color:#8e2b26}
+@media(max-width:620px){
+  .request-table th,.request-row td{padding:5px}
+  .request-table{font-size:.81rem}
+  .request-qty{width:54px}
+  .request-row-actions{gap:4px}
+  .request-row-actions button{font-size:.75rem;padding-inline:5px}
+}
 
 .metal-field{display:grid;gap:4px;margin:12px 0;font-weight:650;font-size:.88rem}
 .metal-field input{width:100%;min-width:0;background:#fff;color:#203638;border:1px solid #9cafae;border-radius:6px;padding:8px 10px}
