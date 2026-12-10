@@ -10,9 +10,9 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="workbench.css?v=studio-white-v7">
   <link rel="stylesheet" href="editions.css?v=studio-white-v7">
-  <link rel="stylesheet" href="pilot.css?v=studio-white-v7">
+  <link rel="stylesheet" href="pilot.css?v=studio-scroll-v8">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="workbench.mjs?v=studio-white-v7"></script>
+  <script type="module" src="workbench.mjs?v=studio-scroll-v8"></script>
 </head>
 <body data-edition="wizard" data-pilot="showcase">
   <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
@@ -132,7 +132,7 @@
 <dialog id="preview-expanded" aria-label="Полноэкранный просмотр"></dialog>
   <dialog id="cart" aria-labelledby="cart-title"><div class="panel-head"><h2 id="cart-title">Корзина</h2><form method="dialog"><button type="submit">Закрыть</button></form></div><div id="cart-rows"></div><p id="cart-total" aria-live="polite"></p><button type="button" id="export-cart">Скачать черновик корзины</button></dialog>
 
-  <button class="page-scroll" id="page-scroll" type="button" aria-label="В конец страницы" hidden>↓</button>
+  <div class="page-scroll" id="page-scroll" hidden><div id="page-scroll-thumb" tabindex="0" role="slider" aria-label="Прокрутка страницы" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
   <noscript><p class="page">Для интерактивного каталога включите JavaScript.</p></noscript>
 </body>
 </html>

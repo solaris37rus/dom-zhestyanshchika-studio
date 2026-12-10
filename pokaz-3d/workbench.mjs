@@ -535,22 +535,60 @@ function selectFile(file) {
   paintDrawingStatus();
 }
 function initPageScroll(){
-  const control=$('page-scroll');
-  const page=document.scrollingElement;
-  let atTop=true;
-  function update(){
-    atTop=page.scrollTop<64;
-    control.hidden=page.scrollHeight<=page.clientHeight+1;
-    control.textContent=atTop?'↓':'↑';
-    control.setAttribute('aria-label',atTop?'В конец страницы':'В начало страницы');
-    control.title=control.getAttribute('aria-label');
+  const track=$('page-scroll'),thumb=$('page-scroll-thumb'),page=document.scrollingElement;
+  let drag=null;
+  function metrics(){
+    const rect=track.getBoundingClientRect();
+    const maximum=page.scrollHeight-page.clientHeight;
+    const size=Math.min(rect.height,Math.max(28,rect.height*page.clientHeight/page.scrollHeight));
+    return {rect,maximum,size,travel:rect.height-size};
   }
-  control.addEventListener('click',()=>{
-    const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
-    window.scrollTo({top:atTop?page.scrollHeight:0,behavior});
+  function update(){
+    track.hidden=page.scrollHeight-page.clientHeight<=1;
+    if(track.hidden)return;
+    const {size,travel,maximum}=metrics();
+    const ratio=Math.max(0,Math.min(1,page.scrollTop/maximum));
+    thumb.style.height=size+'px';
+    thumb.style.transform='translateY('+ratio*travel+'px)';
+    thumb.setAttribute('aria-valuenow',String(Math.round(ratio*100)));
+  }
+  function scrollTo(top){
+    window.scrollTo({top,behavior:'instant'});
+    update();
+  }
+  thumb.addEventListener('pointerdown',event=>{
+    if(drag||!event.isPrimary||event.button!==0)return;
+    const rect=thumb.getBoundingClientRect();
+    drag={id:event.pointerId,offset:(event.clientY-rect.top)/rect.height};
+    thumb.setPointerCapture(event.pointerId);
+    thumb.dataset.dragging='true';
+    thumb.focus({preventScroll:true});
+    event.preventDefault();
+  });
+  thumb.addEventListener('pointermove',event=>{
+    if(drag?.id!==event.pointerId)return;
+    const {rect,maximum,size,travel}=metrics();
+    if(travel<=0)return;
+    const ratio=(event.clientY-rect.top-size*drag.offset)/travel;
+    scrollTo(Math.max(0,Math.min(1,ratio))*maximum);
+  });
+  thumb.addEventListener('lostpointercapture',event=>{
+    if(drag?.id!==event.pointerId)return;
+    drag=null;
+    delete thumb.dataset.dragging;
+  });
+  thumb.addEventListener('keydown',event=>{
+    const jump={ArrowDown:40,ArrowRight:40,ArrowUp:-40,ArrowLeft:-40,
+      PageDown:page.clientHeight*.9,PageUp:-page.clientHeight*.9};
+    const top=event.key==='Home'?0:event.key==='End'?page.scrollHeight:
+      Object.hasOwn(jump,event.key)?page.scrollTop+jump[event.key]:null;
+    if(top===null)return;
+    event.preventDefault();
+    scrollTo(top);
   });
   window.addEventListener('scroll',update,{passive:true});
   window.addEventListener('resize',update);
+  window.visualViewport?.addEventListener('resize',update);
   new ResizeObserver(update).observe(document.body);
   update();
 }
