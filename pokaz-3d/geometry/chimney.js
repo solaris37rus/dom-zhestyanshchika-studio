@@ -313,17 +313,22 @@ function referenceGrille(body,rivets,width,depth,base,roof,over,ceiling,withMesh
    const fix=shift(capPoint(mid,1),-4.5);
    wire(rivets,fix,add(fix,mul(out,2.2)),2.35,12);
   };
-  const corner=Math.min(45,len*.22)/len;
-  post(0,corner);post(1-corner,1);
+  if(width>=150&&depth>=150){
+   const axis=60/len,halfPost=13/len;
+   post(axis-halfPost,axis+halfPost);
+   post(1-axis-halfPost,1-axis+halfPost);
+  }
   if(a===0||a===2)for(const position of positions.slice(1,-1)){
    const u=position/depth;post(u-12/len,u+12/len);
   }
+  const edgeMargin=Math.min(15,len*.08)/len;
+  const clippedU=u=>edgeMargin+u*(1-2*edgeMargin);
   function lattice(pitch,run,inset,draw){
    for(const direction of [-1,1])for(let x=-run;x<len+run;x+=pitch){
     const from=Math.max(0,direction>0?-x:x-len),to=Math.min(run,direction>0?len-x:x);
     if(to-from>2){
-     const A=at((x+direction*from)/len,.04+.91*from/run,inset+direction*.9);
-     const B=at((x+direction*to)/len,.04+.91*to/run,inset+direction*.9);
+     const A=at(clippedU((x+direction*from)/len),.04+.91*from/run,inset+direction*.9);
+     const B=at(clippedU((x+direction*to)/len),.04+.91*to/run,inset+direction*.9);
      draw(A,B);
     }
    }
@@ -342,22 +347,15 @@ function grilleApron(body,skirt,w,d,base){
  for(const [i,p] of bottom.entries())bar(body,p,upper[i],1.3,.5);
 }
 
-// The upper hood retains the proportions, round passage and posts of the earlier chimneyPassage.
+// Preserve the upper hood proportions and its square seating collar.
 function upperOutlet(part,hardware,seat,peak,half,roofSurface){
  const passage=create(part.color,part.metal,part.rough);
  passage.sheet=part.sheet;passage.role="outlet";
  const r=half*.89, upper=peak+r*.71;
- const angles=collarAngles(half*2+4,half*2+4);
- const outside=angle=>{
-  const c=Math.cos(angle),s=Math.sin(angle),distance=(half+2)/Math.max(Math.abs(c),Math.abs(s));
-  const x=c*distance,z=s*distance;
-  return [x,roofSurface(x,z)+.4,z];
- };
- for(const [i,j] of edges(angles.length)){
-  const a=angles[i],b=angles[j];
-  panel(passage,[circularPoint(r,seat,a),circularPoint(r,upper,a),circularPoint(r,upper,b),circularPoint(r,seat,b)]);
-  panel(passage,[outside(b),outside(a),circularPoint(r,peak+1,a),circularPoint(r,peak+1,b)]);
- }
+ ring(passage,r*2,r*2,seat,r*2,r*2,upper);
+ const lip=rectangle(r*2,r*2,peak+1);
+ const outer=rectangle(half*2+4,half*2+4,0).map(([x,,z])=>[x,roofSurface(x,z)+.4,z]);
+ for(const [i,j] of edges(4))panel(passage,[outer[j],outer[i],lip[i],lip[j]]);
  const cap=create(part.color,part.metal,part.rough);
  cap.sheet=part.sheet;cap.role="outletCap";
  const capBase=upper+r*.60+15;

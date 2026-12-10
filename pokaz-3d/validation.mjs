@@ -1,4 +1,4 @@
-import {workshopPalette} from './palette.mjs?v=studio-roof-v6';
+import {workshopPalette} from './palette.mjs?v=studio-white-v7';
 
 export const sheetOptions=[.45,.50,.55];
 export const finishNames={zinc:'Цинк','7024':'RAL 7024','8017':'RAL 8017','9003':'RAL 9003',
@@ -43,7 +43,7 @@ export function hasChimneyExtras(product,options){
   const {mesh,screen,outlet}=chimneyOptions(product,options);
   return (mesh&&product.model!=='smokeMesh')||screen||outlet;
 }
-export const noiseLabel='Шумоподавление';
+export const noiseLabel='Шумоизоляция';
 export const priceOf=p=>p?.kind==='sku'&&/^\d[\d\s]*(?:[.,]\d{1,2})?\s*₽$/.test(p.price??'')?Number(p.price.replace(/[\s₽]/g,'').replace(',','.')):0;
 export const fixedConfiguration=(p,values,finish)=>
   p.kind==='sku'&&p.finish===finish&&p.fields.every(field=>values[field.key]===field.value);

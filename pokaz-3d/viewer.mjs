@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {OrbitControls} from './vendor/OrbitControls.js?v=studio-roof-v6';
-import {sectionBounds} from './workbench-mesh.mjs?v=studio-roof-v6';
+import {OrbitControls} from './vendor/OrbitControls.js?v=studio-white-v7';
+import {sectionBounds} from './workbench-mesh.mjs?v=studio-white-v7';
 
 const views = {front:[1.55,1.13,1.87],low:[1.85,.30,1.12],elevation:[0,.04,1],top:[0,1,.00001],bottom:[0,-1,.00001],side:[1,0,.00001]};
 function reflections(renderer) {
@@ -26,11 +26,11 @@ function noiseTexture(){
   const ctx=canvas.getContext('2d');
   ctx.fillStyle='#809f9b';ctx.fillRect(0,0,512,256);
   const colors=['#ddc477','#acc7bd','#96aaa9','#bfc9a0'];
-  ctx.font='bold 38px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='bold 23px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   for(let i=0;i<4;i++){
     const x=(i%2)*256,y=Math.floor(i/2)*128;
     ctx.fillStyle=colors[i];ctx.fillRect(x+2,y+2,252,124);
-    ctx.fillStyle='#243a35';ctx.fillText('ШумOff',x+128,y+64);
+    ctx.fillStyle='#243a35';ctx.fillText('Дом Жестянщика',x+128,y+64);
   }
   const texture=new T.CanvasTexture(canvas);
   texture.colorSpace=T.SRGBColorSpace;
@@ -147,7 +147,7 @@ export function createViewer(host, buttons, note, badge) {
     const diagonal=Math.hypot(...span);
     if(!sameProduct||!referenceSpan)referenceSpan=diagonal;
     const longGrille=mesh.family==="chimney-cap-grille"&&Math.max(span[0],span[2])>=1000;
-    const scale=1/Math.max(longGrille?2000:referenceSpan,diagonal*.73);
+    const scale=1/Math.max(longGrille?1850:referenceSpan*.86,diagonal*.73);
     host.dataset.modelScale=String(scale);
     object.scale.setScalar(scale);
     object.position.set(...min.map((n,i)=>-(n+max[i])*scale/2));
@@ -179,7 +179,7 @@ export function createViewer(host, buttons, note, badge) {
       }
     }
     const foil=mesh.parts.some(part=>part.role==='noiseLining');
-    host.dataset.marks=JSON.stringify(foil?['ШумOff']:[]);
+    host.dataset.marks=JSON.stringify(foil?['Дом Жестянщика']:[]);
     if(!foil||!sameProduct)closeInspection();
     inspect.hidden=!foil;
     applyInspection();

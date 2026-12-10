@@ -1,8 +1,8 @@
-import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-roof-v6';
-import {workshopOrder} from './palette.mjs?v=studio-roof-v6';
-import {initRequests} from './requests.mjs?v=studio-roof-v6';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-roof-v6';
-import {createViewer} from './viewer.mjs?v=studio-roof-v6';
+import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-white-v7';
+import {workshopOrder} from './palette.mjs?v=studio-white-v7';
+import {initRequests} from './requests.mjs?v=studio-white-v7';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-white-v7';
+import {createViewer} from './viewer.mjs?v=studio-white-v7';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];
@@ -62,7 +62,7 @@ const balance=fields=>fields.every(f=>fits(f,state.values[f.key]));
 const amount=s=>!s.texture&&!s.maker&&!s.noiseReduction&&!hasChimneyExtras(s.p,s.chimneyOptions)&&priceOf(s.p)&&s.finish===s.p.finish&&(s.thickness===null||s.thickness===s.p.sheet)&&s.p.fields.every(f=>s.values[f.key]===f.value)?priceOf(s.p)*s.qty:0;
 function photosFor(product) {
   const result=(photos[product.productKey]??[]).map(photo=>({...photo,src:'photos/'+photo.file+'?v='+build}));
-  if(result.length||product.kind!=='sku')return result;
+  if(result.length||product.kind!=='sku'||document.body.dataset.pilot==='showcase')return result;
   return (photos['type-'+product.model]??[]).filter(photo=>photo.catalogTitle).map(photo=>
     ({...photo,example:true,src:'photos/'+photo.file+'?v='+build}));
 }
@@ -151,7 +151,8 @@ function clearInvalid() {
   $$('.fields [aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
   $('validation').hidden=true;
 }
-function validForAction() {return balance(state.p.fields)&&$('settings').querySelector('[aria-invalid="true"]')===null&&(step<2||outletFits(state.values,state.chimneyOptions))&&(step<2||!needsSheet(state.p,state.values,state.finish)||sheetOptions.includes(state.thickness));}
+function grilleFits(s){return s.p.model!=="smokeGrille"||Math.min(s.values.width,s.values.depth)>=150;}
+function validForAction() {return grilleFits(state)&&balance(state.p.fields)&&$('settings').querySelector('[aria-invalid="true"]')===null&&(step<2||outletFits(state.values,state.chimneyOptions))&&(step<2||!needsSheet(state.p,state.values,state.finish)||sheetOptions.includes(state.thickness));}
 function refresh() {
   paintRecap();
   scheduleMesh();
@@ -354,6 +355,9 @@ function syncSheet() {
 }
 function paintRecap() {
   syncSheet();
+  const grille=state.p.model==="smokeGrille";
+  $('grille-clearance').hidden=!grille;
+  $('grille-clearance').textContent=grilleFits(state)?'Для восьми ножек с отступом 60 мм посадка должна быть от 150 × 150 мм.':'При посадке меньше 150 мм крайние ножки пересекаются. Увеличьте ширину и длину до 150 мм.';
   const outletValid=outletFits(state.values,state.chimneyOptions);
   $('pilot-outlet-error').hidden=outletValid;
   $('pilot-outlet-error').textContent=outletValid?'':'Укажите целую сторону квадрата, которая помещается в экране эскиза.';
@@ -403,7 +407,9 @@ function paintRecap() {
   const total=valid?amount(s):0;
   $('price-info').textContent=!valid?'Проверьте введённые значения':total?'По каталогу · '+money.format(total):p.model==='smokeGrille'?'':'Стоимость по запросу';
   const request=$('request');
-  request.textContent=total?'В корзину':requests?.editing?'Сохранить в запросах':'В запросы';
+  request.textContent=total?'В корзину':'Подтвердить';
+  const requestSlot=$(total||step!==lastStep?'recap-actions':'confirm-slot');
+  if(request.parentElement!==requestSlot)requestSlot.append(request);
   request.hidden=step!==lastStep&&!(fromCatalog&&total);
   request.disabled=!valid;
   if(project){

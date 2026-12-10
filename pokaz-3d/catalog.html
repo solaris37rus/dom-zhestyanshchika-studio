@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="description" content="Дом жестянщика. Каталог изделий со сменой размеров и интерактивным 3D-превью.">
-  <meta name="build" content="studio-roof-v6">
+  <meta name="build" content="studio-white-v7">
   <title>Конструктор · Дом жестянщика</title>
-  <link rel="stylesheet" href="pilot.css?v=studio-roof-v6">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="workbench.css?v=studio-roof-v6">
-  <link rel="stylesheet" href="editions.css?v=studio-roof-v6">
+  <link rel="stylesheet" href="workbench.css?v=studio-white-v7">
+  <link rel="stylesheet" href="editions.css?v=studio-white-v7">
+  <link rel="stylesheet" href="pilot.css?v=studio-white-v7">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="workbench.mjs?v=studio-roof-v6"></script>
+  <script type="module" src="workbench.mjs?v=studio-white-v7"></script>
 </head>
 <body data-edition="wizard" data-pilot="showcase">
   <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
@@ -47,7 +47,7 @@
           <div id="photos" hidden></div>
           <div id="source-links" class="source-links"></div>
           <p id="price-info" class="price-info"></p>
-          <div class="recap-actions"><button class="primary" id="request" type="button" hidden></button></div>
+          <div class="recap-actions" id="recap-actions"><button class="primary" id="request" type="button" hidden></button></div>
           <p class="muted" id="recap-help">Позиции на расчёт можно объединить в одну спецификацию.</p>
         </div>
       </aside>
@@ -67,7 +67,7 @@
       </section>
 <section id="settings" class="panel settings" aria-label="Параметры изделия">
         <section id="dimension-block"><h2>Размер</h2><p class="muted" id="dimension-tip">Допустимый диапазон указан под каждым полем.</p>
-          <div class="presets" id="presets"></div><div id="dimensions" class="fields"></div></section>
+          <p class="muted" id="grille-clearance" hidden></p><div class="presets" id="presets"></div><div id="dimensions" class="fields"></div></section>
         <section id="finish-block"><h2>Покрытие и количество</h2><div id="finishes" class="swatches" role="group" aria-label="Цвет покрытия"></div><p id="finish-name" class="muted"></p><button id="compare-zinc" type="button" aria-pressed="false" hidden>Сравнить с оцинковкой</button>
           <label id="coating-texture-field" class="metal-field">Структура покрытия металла
   <input id="coating-texture" type="text" maxlength="80" placeholder="Напишите, если знаете">
@@ -88,7 +88,7 @@
       <label><input id="pilot-addon-pipe" type="checkbox"> Примыкание основной трубы</label>
     </div>
   </div>
-  <label><input id="noise-reduction" type="checkbox" aria-describedby="noise-note"> Шумоподавление</label>
+  <label><input id="noise-reduction" type="checkbox" aria-describedby="noise-note"> Шумоизоляция</label>
   <p id="noise-note">Исполнение согласуем при расчёте.</p>
 </div>
 <div class="fields close-fields"><label id="thickness-field">Толщина листа<select id="thickness"><option value="">По спецификации</option><option value="0.45">0,45 мм</option><option value="0.5">0,50 мм</option><option value="0.55">0,55 мм</option></select></label>
@@ -97,7 +97,7 @@
   <input id="metal-maker" type="text" maxlength="80" placeholder="Название производителя">
 </label>
         </section>
-        <section id="review-block" hidden><h2>Проверьте комплектацию</h2><p>Проверьте параметры и добавьте позицию в спецификацию.</p></section>
+        <section id="review-block" hidden><h2>Проверьте комплектацию</h2><p>Проверьте параметры и добавьте позицию в спецификацию.</p><div id="confirm-slot"></div></section>
         <div class="step-actions" id="step-actions" hidden><button id="back" type="button">Назад</button><button class="primary" id="next" type="button">Далее</button></div>
         <p id="validation" class="validation" role="status" hidden></p>
       </section>

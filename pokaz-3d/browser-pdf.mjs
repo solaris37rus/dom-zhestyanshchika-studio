@@ -1,5 +1,5 @@
-import {deliveryNames,paymentNames,finishText,hasNoiseOption,chimneyOptionsList} from './validation.mjs?v=studio-roof-v6';
-import {machineData} from './spec-pdf-values.mjs?v=studio-roof-v6';
+import {deliveryNames,paymentNames,finishText,hasNoiseOption,chimneyOptionsList} from './validation.mjs?v=studio-white-v7';
+import {machineData} from './spec-pdf-values.mjs?v=studio-white-v7';
 
 function loadScript(path){
   return new Promise((resolve,reject)=>{
@@ -13,7 +13,7 @@ function loadScript(path){
 let library;
 function pdfLibrary(){
   if(!library){
-    library=loadScript('./vendor/pdfmake.min.js?v=studio-roof-v6').then(()=>loadScript('./vendor/vfs_fonts.js?v=studio-roof-v6'))
+    library=loadScript('./vendor/pdfmake.min.js?v=studio-white-v7').then(()=>loadScript('./vendor/vfs_fonts.js?v=studio-white-v7'))
       .catch(error=>{library=null;throw error;});
   }
   return library;
@@ -30,7 +30,7 @@ function definition(spec,products){
     if(line.maker)finish.push('Производитель металла: '+line.maker);
     if(line.thickness!==null)finish.push(fmt.format(line.thickness)+' мм');
     finish.push(...chimneyOptionsList(product,line.chimneyOptions));
-    if(hasNoiseOption(product))finish.push('Шумоподавление: '+(line.noiseReduction?'да':'нет'));
+    if(hasNoiseOption(product))finish.push('Шумоизоляция: '+(line.noiseReduction?'да':'нет'));
     return [String(index+1),{stack:[{text:product.name,bold:true},{text:product.productKey,color:'#446162',fontSize:8}]},
       [...seat,...sizes].join('\n'),finish.join('\n'),String(line.qty)+' шт.'];
   });
