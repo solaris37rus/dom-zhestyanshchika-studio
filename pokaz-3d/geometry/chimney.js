@@ -165,11 +165,11 @@ function visibleFasteners(part,w,d,y,number=2){
   }
  }
 }
-function archedSupport(part,fast,anchor,out,y0,y1,reach){
+function archedSupport(part,fast,anchor,out,y0,y1,reach,widthScale=1){
  const side=cross(Y,out),thickness=part.sheet??1.05;
  const section=[[-28,-5],[-28,0],[-21,1],[-16,3.6],[16,3.6],[21,1],[28,0],[28,-5]];
  const at=t=>add(rest(anchor,y0+(y1-y0)*t),mul(out,reach*(.18*t+.82*t*t)));
- const place=(center,x,z)=>add(add(center,mul(side,x)),mul(out,z));
+ const place=(center,x,z)=>add(add(center,mul(side,x*widthScale)),mul(out,z));
  const steps=26;
  for(let row=0;row<steps;row++){
   const a=at(row/steps),b=at((row+1)/steps);
@@ -184,7 +184,7 @@ function archedSupport(part,fast,anchor,out,y0,y1,reach){
  }
 }
 function tieredCap(part,details,inner,fast,w,d,count){
- const bottom=6,first=44,step=34,outer=80;
+ const bottom=6,first=44,step=34,outer=100;
  ring(part,w+22,d+22,0,w,d,bottom,1);
  ring(part,w,d,bottom,w,d,first-10,1.1);
  ring(inner,w-8,d-8,bottom,w-8,d-8,first+count*step+12,.9);
@@ -201,11 +201,8 @@ function tieredCap(part,details,inner,fast,w,d,count){
  }
  const capY=first+(count-1)*step+48;
  ring(part,w+30,d+30,capY-28,w+30,d+30,capY,1.1);
- const lid=rectangle(w+30,d+30,capY),peak=[0,capY+19,0];
- for(const [i,j] of edges(4)){
-  panel(part,[lid[i],lid[j],peak],1.05);
-  bar(details,shift(lid[i],.8),shift(peak,.8),2,.7);
- }
+ ring(part,w+30,d+30,capY,w+25,d+25,capY+2);
+ panel(part,rectangle(w+25,d+25,capY+2));
  visibleFasteners(fast,w+30,d+30,capY-14);
  return {family:"fence-tiered-cap",parts:centered([part,...sections,details,inner,fast]),datum:rectangle(w,d,bottom)};
 }
@@ -273,15 +270,15 @@ function internalDuct(part,half,base,level){
  return duct;
 }
 function pilotLouvers(body,rivets,w,d,bottom,top){
- const interval=(top-bottom)/4;
+ const interval=(top-bottom)/4,outer=64;
  return Array.from({length:4},(_,i)=>{
   const y=bottom+i*interval,L=Math.min(13,interval*.42);
   const blade=create(body.color,body.metal,body.rough);
   blade.sheet=body.sheet;blade.role='trimBand';
-  ring(blade,w-26,d-26,y+L,w+46,d+46,y+4);
-  ring(blade,w+46,d+46,y+4,w+46,d+46,y-3);
-  ring(blade,w+46,d+46,y-3,w+40,d+40,y-4);
-  visibleFasteners(rivets,w+46,d+46,y,2);
+  ring(blade,w-26,d-26,y+L,w+outer,d+outer,y+4);
+  ring(blade,w+outer,d+outer,y+4,w+outer,d+outer,y-5);
+  ring(blade,w+outer,d+outer,y-5,w+outer-8,d+outer-8,y-6);
+  visibleFasteners(rivets,w+outer,d+outer,y,2);
   return blade;
  });
 }
@@ -314,7 +311,7 @@ function referenceGrille(body,rivets,width,depth,base,roof,over,ceiling,withMesh
    wire(rivets,fix,add(fix,mul(out,2.2)),2.35,12);
   };
   if(width>=150&&depth>=150){
-   const axis=60/len,halfPost=13/len;
+   const axis=60/len,halfPost=Math.min(18,(len-122)/2)/len;
    post(axis-halfPost,axis+halfPost);
    post(1-axis-halfPost,1-axis+halfPost);
   }
@@ -333,7 +330,8 @@ function referenceGrille(body,rivets,width,depth,base,roof,over,ceiling,withMesh
     }
    }
   }
-  lattice(84,(top-bottom)*.62,-1,(a,b)=>bar(grille,a,b,body.sheet,15,Y));
+  const normal=norm(cross(axis,sub(at(.5,1),at(.5,0))));
+  lattice(84,(top-bottom)*.62,-1,(a,b)=>bar(grille,a,b,23,body.sheet,normal));
   if(withMesh)lattice(12,top-bottom,-6,(a,b)=>wire(mesh,a,b,.67,5));
  }
  return {parts:[rail,posts,grille,mesh],positions};
@@ -466,6 +464,19 @@ function fittedMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,fixedCeiling
  }
 }
 
+function meshApron(body,skirt,w,d,height){
+ const belt=32;
+ ring(skirt,w+belt,d+belt,0,w+belt,d+belt,height);
+ const section=[[104,0],[112,0],[112,3],[belt+7,7],[belt,9],[belt,height],[belt-8,height],[0,height]];
+ for(const [i,[offset,y]] of section.entries()){
+  if(i===0)continue;
+  const [previous,level]=section[i-1];
+  // The vertical belt is the existing 20 mm skirt behind the lower return.
+  if(offset===previous&&offset===belt)continue;
+  ring(body,w+previous,d+previous,level,w+offset,d+offset,y);
+ }
+}
+
 function pilotChimneyCap(p,width,depth,field,finishSpec){
  const type=({smoke:"open",smokeMesh:"mesh",smokeGrille:"grille",smokeTrim:"trim"})[p.model];
  if(!type)return null;
@@ -480,9 +491,9 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  body.role="apron";details.role="roofEdges";
  const base=20,height=field("height",125),over=field("overhang",54),rise=field("rise",110);
  const roof=base+height+17,roofWidth=width+over*2,roofDepth=depth+over*2;
- const skirtOffset=type==="mesh"?12:4;
- const outer=type==="mesh"?112:58;
+ const skirtOffset=4,outer=58;
  if(type==='grille')grilleApron(body,skirt,width,depth,base);
+ else if(type==='mesh')meshApron(body,skirt,width,depth,base);
  else {
  ring(skirt,width+skirtOffset,depth+skirtOffset,0,width+skirtOffset,depth+skirtOffset,base);
  ring(body,width+outer,depth+outer,1,width+skirtOffset,depth+skirtOffset,6);
@@ -529,21 +540,24 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  if(type==="mesh"){
   supports.role="curvedSupports";
   visibleFasteners(roofRivets,roofWidth,roofDepth,roof-8,3);
-  const inset=Math.min(14,width*.12,depth*.12);
-  const reach=inset+2;
+  const inset=2;
+  const reach=Math.min(40,over-2);
   const corners=rectangle(width-inset*2,depth-inset*2,base);
   for(const [a,b] of edges(4)){
-   const c=corners[a],e=corners[b],outward=cross(norm(sub(e,c)),Y);
+   const c=corners[a],e=corners[b],edge=sub(e,c),along=norm(edge);
+   const outward=cross(along,Y),widthScale=Math.min(1,Math.hypot(...edge)/140);
    for(const t of [.22,.78]){
-    const anchor=mix(c,e,t);
-    archedSupport(supports,rivets,anchor,outward,base,roof-10,reach);
-    tabToRoof(add(rest(anchor,roof-10),mul(outward,reach)));
+    const anchor=mix(c,e,t),head=add(rest(anchor,roof-10),mul(outward,reach));
+    archedSupport(supports,rivets,anchor,outward,base,roof-10,reach,widthScale);
+    const corner=(x,z)=>add(add(head,mul(along,x)),mul(outward,z));
+    const mount=[corner(-5,1),corner(5,1),corner(5,3.6),corner(-5,3.6)];
+    upperRail(roofTabs,mount,roofUnderside,roof-10.5);
    }
   }
  }else{
   supports.role="foldedSupports";
-  const reach=type==="trim"?0:7;
-  if(type!=='grille')foldedSupports(supports,rivets,type==='trim'?width-30:width,type==='trim'?depth-30:depth,base,roof-7,reach,type==='open'?46:20,tabToRoof);
+  if(type==='open')foldedSupports(supports,rivets,width,depth,base,roof-7,Math.min(29,over+1),52,tabToRoof);
+  if(type==='trim')foldedSupports(supports,rivets,width-30,depth-30,base,roof-7,0,20,tabToRoof);
   if(type==="grille"){
    const grille=referenceGrille(body,rivets,width,depth,base,roof,over,roofUnderside,p.addons?.mesh);
    supportPositions=grille.positions;
@@ -554,7 +568,7 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
    flashing.sheet=sheet;flashing.role="flashing";
    ring(flashing,width+58,depth+58,base-3,width+58,depth+58,base+2);
    ring(flashing,width+58,depth+58,base+2,width-8,depth-8,base+9);
-   parts.push(flashing,...pilotLouvers(body,rivets,width,depth,base+16,roof-10));
+   parts.push(flashing,...pilotLouvers(body,rivets,width,depth,base+13,roof-10));
   }
  }
  parts.push(supports,roofTabs);

@@ -408,10 +408,9 @@ function paintRecap() {
   $('price-info').textContent=!valid?'Проверьте введённые значения':total?'По каталогу · '+money.format(total):p.model==='smokeGrille'?'':'Стоимость по запросу';
   const request=$('request');
   request.textContent=total?'В корзину':'Подтвердить';
-  const requestSlot=$(total||step!==lastStep?'recap-actions':'confirm-slot');
-  if(request.parentElement!==requestSlot)requestSlot.append(request);
   request.hidden=step!==lastStep&&!(fromCatalog&&total);
   request.disabled=!valid;
+  $('confirm-slot').hidden=request.hidden;
   if(project){
     $('add-position').hidden=step!==lastStep;
     $('add-position').disabled=!valid;
@@ -444,11 +443,12 @@ function setStep(value,focus=false) {
   $('flow-progress').textContent='Шаг '+(step+1)+' из '+flow.length+' · '+label;
   for(const id of stepPanels)$(id).hidden=!panels.includes(id);
   $('back').hidden=step===0;
-  $('next').hidden=step===lastStep;
+  $('next').hidden=step===0||step===lastStep;
+  $('step-actions').hidden=step===0;
   $('next').textContent=next??'';
   for(const [i,b] of [...$('steps').children].entries()){
     if(i===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
-    b.disabled=i>furthestStep;
+    b.disabled=i>Math.max(1,furthestStep);
   }
   if(compareZinc&&!panels.includes('finish-block')){
     compareZinc=false;paintColor();scheduleMesh();

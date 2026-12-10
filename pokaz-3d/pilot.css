@@ -91,6 +91,14 @@ body[data-edition="wizard"] .studio-panel .tile .catalog-photo{height:86px}
 body[data-edition="wizard"] :is(#requests-open,#cart-open,#fullscreen-toggle){background:white;color:#181818;border-color:#bdbfb9}
 body[data-edition="wizard"] .primary{background:#ffd428;color:#191812}
 #confirm-slot:not(:empty){margin-top:12px}
+#confirm-slot.showcase-confirm{
+  display:flex;
+  justify-content:flex-start;
+  margin:0 0 8px;
+}
+@media(max-width:670px){
+  #confirm-slot.showcase-confirm{order:2;width:100%;justify-content:center;margin:0}
+}
 #grille-clearance{margin:8px 0}
 @media(min-width:761px){
   body[data-edition="wizard"] .studio-flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
