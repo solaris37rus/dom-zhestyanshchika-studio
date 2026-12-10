@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="description" content="Дом жестянщика. Каталог изделий со сменой размеров и интерактивным 3D-превью.">
-  <meta name="build" content="studio-director-v5">
+  <meta name="build" content="studio-roof-v6">
   <title>Конструктор · Дом жестянщика</title>
-  <link rel="stylesheet" href="pilot.css?v=studio-director-v5">
+  <link rel="stylesheet" href="pilot.css?v=studio-roof-v6">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="workbench.css?v=studio-director-v5">
-  <link rel="stylesheet" href="editions.css?v=studio-director-v5">
+  <link rel="stylesheet" href="workbench.css?v=studio-roof-v6">
+  <link rel="stylesheet" href="editions.css?v=studio-roof-v6">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="workbench.mjs?v=studio-director-v5"></script>
+  <script type="module" src="workbench.mjs?v=studio-roof-v6"></script>
 </head>
 <body data-edition="wizard" data-pilot="showcase">
   <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
@@ -38,7 +38,7 @@
         <p id="compare-label" class="compare-label" hidden>Сейчас в 3D показана оцинковка</p><div id="stage"><p id="stage-note" role="status">Готовим модель…</p></div>
         <div class="view-tools" aria-label="Управление видом">
           <button data-view="front" type="button">3/4</button><button data-view="elevation" type="button">Спереди</button><button data-view="top" type="button">Сверху</button>
-          <button data-view="bottom" type="button">Снизу</button><button data-view="side" type="button">Сбоку</button><button data-view="out" type="button" aria-label="Уменьшить масштаб">−</button><button data-view="in" type="button" aria-label="Увеличить масштаб">+</button>
+          <button data-view="bottom" type="button">Снизу</button><button data-view="low" type="button">Низкий 3/4</button><button id="roof-inspect" type="button" aria-pressed="false" hidden>Осмотреть покрытие крыши</button><button data-view="side" type="button">Сбоку</button><button data-view="out" type="button" aria-label="Уменьшить масштаб">−</button><button data-view="in" type="button" aria-label="Увеличить масштаб">+</button>
         </div>
         </div><div class="recap">
           <div class="product-meta" id="product-meta"></div><h2 id="product-name"></h2>

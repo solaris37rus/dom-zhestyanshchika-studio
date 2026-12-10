@@ -1,8 +1,8 @@
-import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-director-v5';
-import {workshopOrder} from './palette.mjs?v=studio-director-v5';
-import {initRequests} from './requests.mjs?v=studio-director-v5';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-director-v5';
-import {createViewer} from './viewer.mjs?v=studio-director-v5';
+import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-roof-v6';
+import {workshopOrder} from './palette.mjs?v=studio-roof-v6';
+import {initRequests} from './requests.mjs?v=studio-roof-v6';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-roof-v6';
+import {createViewer} from './viewer.mjs?v=studio-roof-v6';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];

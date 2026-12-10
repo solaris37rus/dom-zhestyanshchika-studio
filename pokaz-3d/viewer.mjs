@@ -1,8 +1,8 @@
 import * as T from 'three';
-import {OrbitControls} from './vendor/OrbitControls.js?v=studio-director-v5';
-import {sectionBounds} from './workbench-mesh.mjs?v=studio-director-v5';
+import {OrbitControls} from './vendor/OrbitControls.js?v=studio-roof-v6';
+import {sectionBounds} from './workbench-mesh.mjs?v=studio-roof-v6';
 
-const views = {front:[1.55,1.13,1.87],elevation:[0,.04,1],top:[0,1,.00001],bottom:[0,-1,.00001],side:[1,0,.00001]};
+const views = {front:[1.55,1.13,1.87],low:[1.85,.30,1.12],elevation:[0,.04,1],top:[0,1,.00001],bottom:[0,-1,.00001],side:[1,0,.00001]};
 function reflections(renderer) {
   const canvas=document.createElement('canvas');
   canvas.width=512; canvas.height=256;
@@ -20,25 +20,28 @@ function reflections(renderer) {
   return target.texture;
 }
 
-function noiseTexture(text){
+function noiseTexture(){
   const canvas=document.createElement('canvas');
-  canvas.width=512;canvas.height=122;
+  canvas.width=512;canvas.height=256;
   const ctx=canvas.getContext('2d');
-  ctx.beginPath();ctx.roundRect(2,2,508,118,22);ctx.clip();
-  ctx.fillStyle='#ffde71';ctx.fillRect(0,0,288,122);
-  ctx.fillStyle='#125651';ctx.fillRect(288,0,224,122);
-  ctx.strokeStyle='#183f3b';ctx.lineWidth=7;ctx.strokeRect(0,0,512,122);
-  ctx.font='bold 80px Segoe UI, sans-serif';ctx.textBaseline='middle';ctx.textAlign='center';
-  ctx.fillStyle='#19332d';ctx.fillText(text.slice(0,3),145,63);
-  ctx.fillStyle='#fff';ctx.fillText(text.slice(3),400,63);
+  ctx.fillStyle='#809f9b';ctx.fillRect(0,0,512,256);
+  const colors=['#ddc477','#acc7bd','#96aaa9','#bfc9a0'];
+  ctx.font='bold 38px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let i=0;i<4;i++){
+    const x=(i%2)*256,y=Math.floor(i/2)*128;
+    ctx.fillStyle=colors[i];ctx.fillRect(x+2,y+2,252,124);
+    ctx.fillStyle='#243a35';ctx.fillText('ШумOff',x+128,y+64);
+  }
   const texture=new T.CanvasTexture(canvas);
   texture.colorSpace=T.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=T.RepeatWrapping;
   texture.anisotropy=4;
   return texture;
 }
 
 export function createViewer(host, buttons, note, badge) {
-  let markTexture;
+  let markTexture, inspectionCamera;
+  const inspect=document.getElementById("roof-inspect");
   const silverBack=true;
   let renderer, scene, camera, controls, object, contextLost=false, selected, magnification=1, referenceSpan=0;
   const fallback=document.createElement('img');
@@ -125,7 +128,7 @@ export function createViewer(host, buttons, note, badge) {
       delete host.dataset.extents;
       delete host.dataset.datum;
     }
-    if(!renderer||contextLost||!mesh){showFallback();return;}
+    if(!renderer||contextLost||!mesh){inspect.hidden=true;showFallback();return;}
     fallback.hidden=true;note.hidden=true;renderer.domElement.hidden=false;
     badge.textContent='Ориентировочная форма';
     host.dataset.renderer='webgl';
@@ -143,12 +146,21 @@ export function createViewer(host, buttons, note, badge) {
     const {min,max,span}=sectionBounds(mesh.parts);
     const diagonal=Math.hypot(...span);
     if(!sameProduct||!referenceSpan)referenceSpan=diagonal;
-    const scale=1/Math.max(referenceSpan,diagonal*.73);
+    const longGrille=mesh.family==="chimney-cap-grille"&&Math.max(span[0],span[2])>=1000;
+    const scale=1/Math.max(longGrille?2000:referenceSpan,diagonal*.73);
+    host.dataset.modelScale=String(scale);
     object.scale.setScalar(scale);
     object.position.set(...min.map((n,i)=>-(n+max[i])*scale/2));
     for(const part of mesh.parts){
       const geom=new T.BufferGeometry();
       geom.setAttribute('position',new T.Float32BufferAttribute(part.v,3));
+      if(part.role==='noiseLining'){
+        markTexture??=noiseTexture();
+        geom.setAttribute('uv',new T.Float32BufferAttribute(part.uv,2));
+        geom.setIndex(part.i);
+        const foil=new T.Mesh(geom,new T.MeshBasicMaterial({map:markTexture,side:T.FrontSide,toneMapped:false}));
+        foil.userData.role=part.role;object.add(foil);continue;
+      }
       const coat=new T.MeshStandardMaterial({color:part.color,metalness:part.metal??.44,roughness:part.rough??.4,side:T.DoubleSide});
       if(silverBack&&part.reverseFaces?.length){
         const starts=new Set(part.reverseFaces), back=[], front=[];
@@ -160,23 +172,19 @@ export function createViewer(host, buttons, note, badge) {
         geom.addGroup(0,front.length,0);geom.addGroup(front.length,back.length,1);
         const silver=new T.MeshStandardMaterial({color:'#b5bfc3',metalness:.49,roughness:.46,side:T.DoubleSide});
         geom.computeVertexNormals();
-        object.add(new T.Mesh(geom,[coat,silver]));
+        object.add(new T.Mesh(geom,[coat,silver]));object.children.at(-1).userData.role=part.role;
       }else{
         geom.setIndex(part.i);geom.computeVertexNormals();
-        object.add(new T.Mesh(geom,coat));
+        object.add(new T.Mesh(geom,coat));object.children.at(-1).userData.role=part.role;
       }
     }
-    host.dataset.marks=JSON.stringify((mesh.marks??[]).map(mark=>mark.text));
-    for(const mark of mesh.marks??[]){
-      markTexture??=noiseTexture(mark.text);
-      const material=new T.MeshBasicMaterial({map:markTexture,transparent:true,
-        toneMapped:false,side:T.FrontSide,polygonOffset:true,polygonOffsetFactor:-2});
-      const surface=new T.Mesh(new T.PlaneGeometry(mark.width,mark.height),material);
-      surface.rotation.x=Math.PI/2;
-      surface.position.set(...mark.position);
-      object.add(surface);
-    }
+    const foil=mesh.parts.some(part=>part.role==='noiseLining');
+    host.dataset.marks=JSON.stringify(foil?['ШумOff']:[]);
+    if(!foil||!sameProduct)closeInspection();
+    inspect.hidden=!foil;
+    applyInspection();
     scene.add(object);
+
     camera.zoom=magnification;
     camera.updateProjectionMatrix();
     buttons.forEach(button=>{button.disabled=false;});
@@ -196,6 +204,28 @@ export function createViewer(host, buttons, note, badge) {
     }
     render();
   }));
+function applyInspection(){
+    for(const child of object?.children??[])child.visible=!inspectionCamera||['roof','noiseLining'].includes(child.userData.role);
+    inspect.setAttribute('aria-pressed',String(Boolean(inspectionCamera)));
+    inspect.textContent=inspectionCamera?'Вернуться к изделию':'Осмотреть покрытие крыши';
+  }
+  function closeInspection(){
+    if(!inspectionCamera)return;
+    const previous=inspectionCamera;
+    inspectionCamera=null;
+    camera.position.copy(previous.position);
+    controls.update();
+  }
+  inspect.addEventListener('click',()=>{
+    if(inspectionCamera)closeInspection();
+    else {
+      inspectionCamera={position:camera.position.clone()};
+      camera.position.set(...views.bottom);
+      controls.update();
+    }
+    applyInspection();render();
+  });
+
   const expand=document.getElementById('fullscreen-toggle');
   if(expand)enableFullscreen(host.closest(".preview"),expand);
   return {show, camera:()=>camera?{position:camera.position.toArray(),zoom:camera.zoom}:null};

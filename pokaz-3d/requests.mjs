@@ -1,4 +1,4 @@
-import {checkedLine,checkedRequest,finishText,finishDetails,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-director-v5';
+import {checkedLine,checkedRequest,finishText,finishDetails,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-roof-v6';
 const demo=document.body.dataset.pilot==='showcase';
 const key=demo?'domz-studio-showcase-spec-v1':'domz-director-pilot-specification-v1';
 const $=id=>document.getElementById(id);
@@ -120,7 +120,7 @@ export function initRequests(products,record,edit,add){
     try{
       if(demo){
         resetResult();
-        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-director-v5');
+        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-roof-v6');
         const output=await makeDownload(payload,products);
         const pdf=$('request-pdf');
         pdf.href=output.pdf;pdf.download=output.fileName;pdf.hidden=false;

@@ -1,4 +1,4 @@
-import {workshopPalette} from './palette.mjs?v=studio-director-v5';
+import {workshopPalette} from './palette.mjs?v=studio-roof-v6';
 
 export const sheetOptions=[.45,.50,.55];
 export const finishNames={zinc:'Цинк','7024':'RAL 7024','8017':'RAL 8017','9003':'RAL 9003',
