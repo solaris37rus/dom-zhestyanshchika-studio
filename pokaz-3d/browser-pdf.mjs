@@ -1,4 +1,4 @@
-import {deliveryNames,paymentNames,finishText,hasNoiseOption,chimneyOptionsList} from './validation.mjs?v=studio-white-v7';
+import {deliveryNames,paymentNames,finishText,hasNoiseOption,chimneyOptionsList} from './validation.mjs?v=studio-request-v13';
 import {machineData} from './spec-pdf-values.mjs?v=studio-white-v7';
 
 function loadScript(path){
@@ -20,7 +20,8 @@ function pdfLibrary(){
 }
 const fmt=new Intl.NumberFormat('ru',{maximumFractionDigits:2});
 function definition(spec,products){
-  const {fulfillment,payment,installation}=spec.conditions;
+  const {fulfillment,payment,installation,phone,email}=spec.conditions;
+  const contacts=[phone&&'Телефон: '+phone,email&&'E-mail: '+email].filter(Boolean);
   const rows=spec.lines.map((line,index)=>{
     const product=products.get(line.productKey);
     const sizes=product.fields.map(f=>f.label+' '+fmt.format(line.values[f.key])+' '+f.unit);
@@ -41,6 +42,7 @@ function definition(spec,products){
       {text:'ДОМ ЖЕСТЯНЩИКА',bold:true,color:'#245b59',characterSpacing:1,margin:[0,0,0,5]},
       {text:'Спецификация запроса',bold:true,fontSize:23,margin:[0,0,0,8]},
       {text:[deliveryNames[fulfillment],paymentNames[payment],installation?'Монтаж нужен':'Без монтажа'].join(' · '),margin:[0,0,0,12]},
+      ...contacts.map(text=>({text,margin:[0,0,0,6]})),
       {table:{headerRows:1,dontBreakRows:true,widths:[16,115,'*',111,33],
         body:[['№','Изделие','Параметры','Покрытие и опции','Кол-во'].map(text=>({text,bold:true,fillColor:'#e6efeb'})),...rows]},
         layout:'lightHorizontalLines'},

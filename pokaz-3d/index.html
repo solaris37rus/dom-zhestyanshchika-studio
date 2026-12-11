@@ -10,9 +10,9 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="workbench.css?v=studio-white-v7">
   <link rel="stylesheet" href="editions.css?v=studio-white-v7">
-  <link rel="stylesheet" href="pilot.css?v=studio-model-fill-v12">
+  <link rel="stylesheet" href="pilot.css?v=studio-request-v13">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="workbench.mjs?v=studio-confirm-v11"></script>
+  <script type="module" src="workbench.mjs?v=studio-request-v13"></script>
 </head>
 <body data-edition="wizard" data-pilot="showcase">
   <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
@@ -68,7 +68,7 @@
 <div id="model-actions" hidden><button class="primary" id="confirm-model" type="button">Подтвердить</button></div>
 <section id="settings" class="panel settings" aria-label="Параметры изделия">
         <section id="dimension-block"><h2>Размер</h2><p class="muted" id="dimension-tip">Допустимый диапазон указан под каждым полем.</p>
-          <p class="muted" id="grille-clearance" hidden></p><div class="presets" id="presets"></div><div id="dimensions" class="fields"></div></section>
+          <div class="presets" id="presets"></div><div id="dimensions" class="fields"></div></section>
         <section id="finish-block"><h2>Покрытие и количество</h2><div id="finishes" class="swatches" role="group" aria-label="Цвет покрытия"></div><p id="finish-name" class="muted"></p><button id="compare-zinc" type="button" aria-pressed="false" hidden>Сравнить с оцинковкой</button>
           <label id="coating-texture-field" class="metal-field">Структура покрытия металла
   <input id="coating-texture" type="text" maxlength="80" placeholder="Напишите, если знаете">
@@ -104,7 +104,7 @@
       </section>
 </div>
     </div>
-<section id="requests" class="specification panel" aria-labelledby="requests-title">
+<div class="requests-anchor"><section id="requests" class="specification panel" aria-labelledby="requests-title">
     <div class="panel-head">
       <h2 id="requests-title" tabindex="-1">Спецификация</h2>
       <button id="requests-add" type="button">Добавить изделие</button>
@@ -119,15 +119,23 @@
     <form id="request-form">
       <h3>Условия заказа</h3>
       <div class="request-fields">
+        <label>Телефон<input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>
+        <label>E-mail<input name="email" type="email" autocomplete="email" maxlength="254"></label>
         <label>Получение<select name="fulfillment"><option value="pickup">Самовывоз</option><option value="delivery">Доставка</option></select></label>
         <label>Оплата<select name="payment"><option value="cash">Наличными</option><option value="invoice">По счёту для юрлица</option></select></label>
         <label>Монтаж<select name="installation"><option value="false">Не нужен</option><option value="true">Нужен</option></select></label>
       </div>
-      <div class="request-actions"><button type="submit" class="primary" id="send-request" disabled>Отправить запрос</button><span>Демо · запрос и PDF формируются в браузере.</span></div>
+      <fieldset class="request-consents">
+  <legend>Персональные данные</legend>
+  <label><input type="checkbox" name="personalDataConsent" required> <span>Даю <a href="https://xn----8sbkfenolmf1bm6gwd.xn--p1ai/privacy-policy/" target="_blank" rel="noopener noreferrer">согласие на обработку персональных данных</a>.</span></label>
+  <label><input type="checkbox" name="privacyAcknowledged" required> <span>Ознакомился с <a href="https://xn----8sbkfenolmf1bm6gwd.xn--p1ai/privacy-confid/" target="_blank" rel="noopener noreferrer">политикой конфиденциальности</a>.</span></label>
+  <p>В демо телефон и e-mail используются в браузере для подготовки PDF. Форма не передаёт эти данные на сервер.</p>
+</fieldset>
+      <div class="request-actions"><button type="submit" class="primary" id="send-request" disabled>К запросу</button><span>Демо · запрос и PDF формируются в браузере.</span></div>
     </form>
     <p role="status" id="request-result" tabindex="-1"></p>
     <a class="button" id="request-pdf" hidden>Скачать PDF заявки</a>
-  </section>
+  </section></div>
   </main>
   <footer><div class="page">Дом жестянщика · Демонстрационная версия</div></footer>
 <dialog id="preview-expanded" aria-label="Полноэкранный просмотр"></dialog>

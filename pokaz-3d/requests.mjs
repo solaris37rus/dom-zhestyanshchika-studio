@@ -1,4 +1,4 @@
-import {checkedLine,checkedRequest,finishText,finishDetails,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-white-v7';
+import {checkedLine,checkedRequest,finishText,finishDetails,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-request-v13';
 const demo=document.body.dataset.pilot==='showcase';
 const key=demo?'domz-studio-showcase-spec-v1':'domz-director-pilot-specification-v1';
 const $=id=>document.getElementById(id);
@@ -96,6 +96,11 @@ export function initRequests(products,record,edit,add){
   }
   function revealRow(id){
     requestAnimationFrame(()=>{
+      if(demo){
+        $('requests-title').focus({preventScroll:true});
+        $('requests').scrollIntoView({block:'start',behavior:'instant'});
+        return;
+      }
       const row=$('requests-lines').querySelector('[data-row-id="'+id+'"]');
       if(row)reveal(row,'center');
     });
@@ -120,7 +125,7 @@ export function initRequests(products,record,edit,add){
     try{
       if(demo){
         resetResult();
-        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-white-v7');
+        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-request-v13');
         const output=await makeDownload(payload,products);
         const pdf=$('request-pdf');
         pdf.href=output.pdf;pdf.download=output.fileName;pdf.hidden=false;

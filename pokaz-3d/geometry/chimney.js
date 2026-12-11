@@ -304,17 +304,15 @@ function referenceGrille(body,rivets,width,depth,base,roof,over,ceiling,withMesh
    panel(rail,[shift(at(0,1,offset),ya),shift(at(1,1,offset),ya),shift(at(1,1,offset),yb),shift(at(0,1,offset),yb)]);
   }
   bar(rail,at(0,0),at(1,0),8,11);
-  const post=(u,v)=>{
-   panel(posts,[at(u,0,1),at(v,0,1),capPoint(v,1),capPoint(u,1)]);
+  const post=(u,v,offset=1)=>{
+   panel(posts,[at(u,0,offset),at(v,0,offset),capPoint(v,offset),capPoint(u,offset)]);
    const mid=(u+v)/2;
-   const fix=shift(capPoint(mid,1),-4.5);
+   const fix=shift(capPoint(mid,offset),-4.5);
    wire(rivets,fix,add(fix,mul(out,2.2)),2.35,12);
   };
-  if(width>=150&&depth>=150){
-   const axis=60/len,halfPost=Math.min(18,(len-122)/2)/len;
-   post(axis-halfPost,axis+halfPost);
-   post(1-axis-halfPost,1-axis+halfPost);
-  }
+  const legWidth=36/len;
+  post(0,legWidth,0);
+  post(1-legWidth,1,0);
   if(a===0||a===2)for(const position of positions.slice(1,-1)){
    const u=position/depth;post(u-12/len,u+12/len);
   }
@@ -338,7 +336,7 @@ function referenceGrille(body,rivets,width,depth,base,roof,over,ceiling,withMesh
 }
 function grilleApron(body,skirt,w,d,base){
  ring(skirt,w+12,d+12,0,w+12,d+12,base);
- for(const [a,b] of [[[-0,36],[2,33]],[[2,33],[6,26]],[[6,26],[6,23]],[[6,23],[6,8]],[[6,8],[base,8]],[[base,8],[base,0]],[[base,0],[base+5,0]],[[base+5,0],[base+5,-6]]]){
+ for(const [a,b] of [[[body.sheet,36],[2,33]],[[2,33],[6,26]],[[6,26],[6,23]],[[6,23],[6,8]],[[6,8],[base,8]],[[base,8],[base,0]],[[base,0],[base+5,0]],[[base+5,0],[base+5,-6]]]){
   ring(body,w+a[1],d+a[1],a[0],w+b[1],d+b[1],b[0]);
  }
  const bottom=rectangle(w+33,d+33,2),upper=rectangle(w+8,d+8,base);
@@ -348,7 +346,7 @@ function grilleApron(body,skirt,w,d,base){
 // Preserve the upper hood proportions and its square seating collar.
 function upperOutlet(part,hardware,seat,peak,half,roofSurface){
  const passage=create(part.color,part.metal,part.rough);
- passage.sheet=part.sheet;passage.role="outlet";
+ passage.sheet=part.sheet;passage.role="outlet";passage.coatedInside=true;
  const r=half*.89, upper=peak+r*.71;
  ring(passage,r*2,r*2,seat,r*2,r*2,upper);
  const lip=rectangle(r*2,r*2,peak+1);
@@ -545,7 +543,7 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  else {
  ring(skirt,width+skirtOffset,depth+skirtOffset,0,width+skirtOffset,depth+skirtOffset,base);
  ring(body,width+outer,depth+outer,1,width+skirtOffset,depth+skirtOffset,6);
- ring(body,width+outer-7,depth+outer-7,0,width+outer,depth+outer,1);
+ ring(body,width+outer-7,depth+outer-7,sheet,width+outer,depth+outer,1);
  ring(body,width+skirtOffset,depth+skirtOffset,base,width,depth,base);
  }
  const inset=Math.min(34,width*.19,depth*.19);

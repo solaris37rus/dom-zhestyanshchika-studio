@@ -97,7 +97,13 @@ export function checkedRequest(raw,products,{demo=false}={}){
   const conditions=raw.conditions??{};
   if(!own(deliveryNames,conditions.fulfillment)||!own(paymentNames,conditions.payment)||typeof conditions.installation!=='boolean')fail('Укажите получение, оплату и монтаж.');
   const {fulfillment,payment,installation}=conditions;
-  if(demo)return {lines,conditions:{fulfillment,payment,installation}};
+  if(demo){
+    const phone=typeof conditions.phone==='string'?conditions.phone.trim():'';
+    const email=typeof conditions.email==='string'?conditions.email.trim():'';
+    if(phone&&(phone.length>30||!/^\+?[\d ()-]+$/.test(phone)||!/^\d{7,15}$/.test(phone.replace(/\D/g,''))))fail('Укажите корректный телефон.');
+    if(email&&(email.length>254||!/^[^\s@]+@[^\s@]+$/.test(email)))fail('Укажите корректный e-mail.');
+    return {lines,conditions:{fulfillment,payment,installation,phone,email}};
+  }
   const name=field(conditions,'name',100,true),phone=field(conditions,'phone',30,true);
   if(!/^\+?[\d ()-]+$/.test(phone)||phone.replace(/\D/g,'').length<7||phone.replace(/\D/g,'').length>15)fail('Укажите корректный телефон.');
   const address=fulfillment==='delivery'||installation?field(conditions,'address',240,true):'';

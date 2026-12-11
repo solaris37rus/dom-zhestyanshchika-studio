@@ -1,8 +1,8 @@
-import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-white-v7';
+import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-request-v13';
 import {workshopOrder} from './palette.mjs?v=studio-white-v7';
-import {initRequests} from './requests.mjs?v=studio-white-v7';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-fit-v10';
-import {createViewer} from './viewer.mjs?v=studio-fit-v10';
+import {initRequests} from './requests.mjs?v=studio-request-v13';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-request-v13';
+import {createViewer} from './viewer.mjs?v=studio-request-v13';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];
@@ -151,8 +151,7 @@ function clearInvalid() {
   $$('.fields [aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
   $('validation').hidden=true;
 }
-function grilleFits(s){return s.p.model!=="smokeGrille"||Math.min(s.values.width,s.values.depth)>=150;}
-function validForAction() {return grilleFits(state)&&balance(state.p.fields)&&$('settings').querySelector('[aria-invalid="true"]')===null&&(step<2||outletFits(state.values,state.chimneyOptions))&&(step<2||!needsSheet(state.p,state.values,state.finish)||sheetOptions.includes(state.thickness));}
+function validForAction() {return balance(state.p.fields)&&$('settings').querySelector('[aria-invalid="true"]')===null&&(step<2||outletFits(state.values,state.chimneyOptions))&&(step<2||!needsSheet(state.p,state.values,state.finish)||sheetOptions.includes(state.thickness));}
 function refresh() {
   paintRecap();
   scheduleMesh();
@@ -358,9 +357,6 @@ function syncSheet() {
 }
 function paintRecap() {
   syncSheet();
-  const grille=state.p.model==="smokeGrille";
-  $('grille-clearance').hidden=!grille;
-  $('grille-clearance').textContent=grilleFits(state)?'Для восьми ножек с отступом 60 мм посадка должна быть от 150 × 150 мм.':'При посадке меньше 150 мм крайние ножки пересекаются. Увеличьте ширину и длину до 150 мм.';
   const outletValid=outletFits(state.values,state.chimneyOptions);
   $('pilot-outlet-error').hidden=outletValid;
   $('pilot-outlet-error').textContent=outletValid?'':'Укажите целую сторону квадрата, которая помещается в экране эскиза.';
