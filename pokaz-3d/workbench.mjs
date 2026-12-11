@@ -447,12 +447,13 @@ function setStep(value,focus=false) {
   $('flow-progress').textContent='Шаг '+(step+1)+' из '+flow.length+' · '+label;
   for(const id of stepPanels)$(id).hidden=!panels.includes(id);
   $('back').hidden=step===0;
+  $('model-actions').hidden=step!==0;
   $('next').hidden=step===0||step===lastStep;
   $('step-actions').hidden=step===0;
   $('next').textContent=next??'';
   for(const [i,b] of [...$('steps').children].entries()){
     if(i===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
-    b.disabled=i>Math.max(1,furthestStep);
+    b.disabled=i>step;
   }
   if(compareZinc&&!panels.includes('finish-block')){
     compareZinc=false;paintColor();scheduleMesh();
@@ -714,6 +715,7 @@ async function init() {
   $('steps').append(...flow.map(([name],i)=>button((i+1)+'. '+name,()=>{
     if(i<step||validForAction())setStep(i,true);
   })));
+  $('confirm-model').addEventListener('click',()=>{if(step===0&&state)setStep(1,true);});
   $('back').addEventListener('click',()=>setStep(step-1,true));
   $('next').addEventListener('click',()=>{if(step<lastStep&&validForAction())setStep(step+1,true);});
   setStep(0);

@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="description" content="Дом жестянщика. Каталог изделий со сменой размеров и интерактивным 3D-превью.">
-  <meta name="build" content="studio-fit-v10">
+  <meta name="build" content="studio-confirm-v11">
   <title>Конструктор · Дом жестянщика</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="workbench.css?v=studio-white-v7">
   <link rel="stylesheet" href="editions.css?v=studio-white-v7">
-  <link rel="stylesheet" href="pilot.css?v=studio-fit-v10">
+  <link rel="stylesheet" href="pilot.css?v=studio-confirm-v11">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="workbench.mjs?v=studio-fit-v10"></script>
+  <script type="module" src="workbench.mjs?v=studio-confirm-v11"></script>
 </head>
 <body data-edition="wizard" data-pilot="showcase">
   <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
-  <header class="site-head">
+  <header class="site-head" hidden>
     <div class="page head-inner">
       <a href="./" class="brand"><img src="logo.svg" alt=""><span>Дом<br>жестянщика</span></a>
       <span class="edition-name">Демо</span>
@@ -65,6 +65,7 @@
         <div id="models" class="products"></div>
         <button type="button" id="more" hidden>Показать ещё</button>
       </section>
+<div id="model-actions" hidden><button class="primary" id="confirm-model" type="button">Подтвердить</button></div>
 <section id="settings" class="panel settings" aria-label="Параметры изделия">
         <section id="dimension-block"><h2>Размер</h2><p class="muted" id="dimension-tip">Допустимый диапазон указан под каждым полем.</p>
           <p class="muted" id="grille-clearance" hidden></p><div class="presets" id="presets"></div><div id="dimensions" class="fields"></div></section>
