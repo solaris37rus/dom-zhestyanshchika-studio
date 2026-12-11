@@ -471,7 +471,7 @@ function chimneyApron(body,skirt,w,d,base){
  ring(body,w+wall,d+wall,base,w+wall-2*shelf,d+wall-2*shelf,base);
  ring(body,w+wall-2*shelf,d+wall-2*shelf,base,w+wall-2*shelf,d+wall-2*shelf,base+15);
  // The sketch shows a flared lower edge; its angle and developed width are unspecified.
- ring(body,w+wall+24,d+wall+24,lower+.5,w+wall,d+wall,lower+5);
+ ring(body,w+wall+24,d+wall+24,lower+body.sheet,w+wall,d+wall,lower+5);
 }
 
 function fittedLeg(part,fast,foot,along,out,legWidth,reach,ceiling,curved){
