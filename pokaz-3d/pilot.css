@@ -109,3 +109,81 @@ body[data-edition="wizard"] .primary{background:#ffd428;color:#191812}
   body[data-edition="wizard"] .studio-visual #stage{height:278px}
   body[data-edition="wizard"] .studio-panel .tile .catalog-photo{height:60px}
 }
+
+@media(min-width:761px) and (min-height:650px){
+  body[data-pilot="showcase"] .studio-flow{
+    height:min(720px,calc(100dvh - 182px));
+    grid-template-rows:minmax(0,1fr);
+    align-items:stretch;
+  }
+  body[data-pilot="showcase"] .studio-panel{
+    display:flex;
+    flex-direction:column;
+  }
+  body[data-pilot="showcase"] .studio-panel .flow-head{flex:none}
+  body[data-pilot="showcase"] .studio-flow[data-step="0"] #settings{display:none}
+  body[data-pilot="showcase"] .studio-panel > :is(#selection,#settings){
+    flex:1;
+    min-height:0;
+    overflow:auto;
+    scroll-padding-block:8px;
+  }
+  body[data-pilot="showcase"] .studio-visual{
+    position:static;
+    display:flex;
+    flex-direction:column;
+    border:1px solid var(--line);
+    border-radius:13px;
+  }
+  body[data-pilot="showcase"] .studio-visual > .preview:not(:fullscreen){
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    border:0;
+  }
+  body[data-pilot="showcase"] .studio-visual > .preview:not(:fullscreen) .viewer-wrap{
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+  }
+  body[data-pilot="showcase"] .studio-visual > .preview:not(:fullscreen) #stage{
+    flex:1;
+    height:auto;
+    min-height:0;
+  }
+  body[data-pilot="showcase"] .studio-visual > .preview:not(:fullscreen) .recap{
+    grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+    row-gap:4px;
+    padding-block:8px;
+  }
+  body[data-pilot="showcase"] .studio-visual > .preview:not(:fullscreen) .recap > :not(#summary){
+    grid-column:1;
+  }
+  body[data-pilot="showcase"] .studio-visual > .preview:not(:fullscreen) #summary{
+    grid-area:1 / 2 / span 5;
+    align-content:start;
+  }
+  body[data-pilot="showcase"] .studio-visual > .preview:not(:fullscreen) #summary > :is(dt,dd){padding-block:1px}
+  body[data-pilot="showcase"] .studio-visual > .preview:not(:fullscreen) .recap > #price-info{grid-row:6}
+  body[data-pilot="showcase"] .studio-visual > .preview:not(:fullscreen) .recap > #recap-help{grid-area:6 / 2}
+}
+
+body[data-pilot="showcase"] .wizard-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+body[data-pilot="showcase"] .tile .catalog-photo{background:#fff}
+body[data-pilot="showcase"] #pilot-outlet-fields .outlet-size{
+  display:block;
+  width:100%;
+}
+body[data-pilot="showcase"] #pilot-outlet-size{
+  width:100%;
+  height:auto;
+  max-width:240px;
+  margin-top:5px;
+}
+@media(max-width:670px){
+  body[data-pilot="showcase"] .studio-panel > #settings{order:1}
+  body[data-pilot="showcase"] .stage-head{flex-wrap:wrap}
+  body[data-pilot="showcase"] #renderer-label{text-align:start}
+}

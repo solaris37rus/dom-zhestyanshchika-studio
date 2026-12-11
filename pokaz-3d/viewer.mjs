@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js?v=studio-white-v7';
-import {sectionBounds} from './workbench-mesh.mjs?v=studio-white-v7';
+import {sectionBounds} from './workbench-mesh.mjs?v=studio-fit-v9';
 
 const views = {front:[1.55,1.13,1.87],low:[1.85,.30,1.12],elevation:[0,.04,1],top:[0,1,.00001],bottom:[0,-1,.00001],side:[1,0,.00001]};
 function reflections(renderer) {

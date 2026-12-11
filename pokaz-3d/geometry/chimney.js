@@ -464,16 +464,64 @@ function fittedMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,fixedCeiling
  }
 }
 
-function meshApron(body,skirt,w,d,height){
- const belt=32;
- ring(skirt,w+belt,d+belt,0,w+belt,d+belt,height);
- const section=[[104,0],[112,0],[112,3],[belt+7,7],[belt,9],[belt,height],[belt-8,height],[0,height]];
- for(const [i,[offset,y]] of section.entries()){
-  if(i===0)continue;
-  const [previous,level]=section[i-1];
-  // The vertical belt is the existing 20 mm skirt behind the lower return.
-  if(offset===previous&&offset===belt)continue;
-  ring(body,w+previous,d+previous,level,w+offset,d+offset,y);
+function chimneyApron(body,skirt,w,d,base){
+ const wall=8,shelf=Math.min(30,w*.36,d*.36),lower=base-20;
+ ring(body,w+wall,d+wall,lower+20,w+wall,d+wall,base);
+ ring(skirt,w+wall,d+wall,lower,w+wall,d+wall,lower+20);
+ ring(body,w+wall,d+wall,base,w+wall-2*shelf,d+wall-2*shelf,base);
+ ring(body,w+wall-2*shelf,d+wall-2*shelf,base,w+wall-2*shelf,d+wall-2*shelf,base+15);
+ // The sketch shows a flared lower edge; its angle and developed width are unspecified.
+ ring(body,w+wall+24,d+wall+24,lower+.5,w+wall,d+wall,lower+5);
+}
+
+function fittedLeg(part,fast,foot,along,out,legWidth,reach,ceiling,curved){
+ const sheet=part.sheet, half=legWidth/2;
+ const point=(x,radial,y=0)=>add(add(rest(foot,y),mul(along,x)),mul(out,radial));
+ const onRoof=x=>{
+  const p=point(x,reach);
+  return rest(p,ceiling(p[0],p[2]));
+ };
+ const upper=[onRoof(-half),onRoof(half)];
+ const bend=upper.map(p=>shift(p,-25));
+ const bottom=foot[1];
+ const at=(x,top,t)=>{
+  const fraction=curved?.18*t+.82*t*t:t;
+  return point(x,reach*fraction,bottom+(top[1]-bottom)*t);
+ };
+ const rows=curved?18:1;
+ for(let i=0;i<rows;i++){
+  const a=i/rows,b=(i+1)/rows;
+  const surface=[at(-half,bend[0],a),at(half,bend[1],a),at(half,bend[1],b),at(-half,bend[0],b)];
+  panel(part,surface,sheet);
+  for(const [j,k] of [[0,3],[2,1]]){
+   panel(part,[surface[j],surface[k],sub(surface[k],mul(out,3.5)),sub(surface[j],mul(out,3.5))],sheet);
+  }
+ }
+ const lap=Math.min(12,legWidth*.38);
+ panel(part,[point(-half,0,bottom),point(half,0,bottom),point(half,-lap,bottom),point(-half,-lap,bottom)],sheet);
+ for(const i of [0,1]){
+  const a=bend[i],b=upper[i];
+  panel(part,[a,b,sub(b,mul(out,3.5)),sub(a,mul(out,3.5))],sheet);
+ }
+ panel(part,[bend[0],bend[1],upper[1],upper[0]],sheet);
+ const lowerFix=point(0,-lap*.55,bottom+.3);
+ wire(fast,lowerFix,shift(lowerFix,1.4),2.1,10);
+ const topFix=shift(onRoof(0),-12.5);
+ wire(fast,topFix,add(topFix,mul(out,1.4)),2.1,10);
+}
+
+function fittedChimneySupports(part,fast,w,d,base,over,ceiling,curved){
+ const inset=5,outline=rectangle(w-2*inset,d-2*inset,base);
+ for(const [a,b] of edges(4)){
+  const start=outline[a],edge=sub(outline[b],start),along=norm(edge);
+  const out=cross(along,Y),span=Math.hypot(...edge)+2*inset;
+  const offset=Math.min(60,span/3),legWidth=Math.min(curved?56:52,span*.3);
+  const positions=[offset,span-offset];
+  if(curved&&d===1800&&(a===0||a===2))positions.splice(1,0,600,1200);
+  for(const center of positions){
+   const foot=add(start,mul(along,center-inset));
+   fittedLeg(part,fast,foot,along,out,legWidth,over+inset-1.6,ceiling,curved);
+  }
  }
 }
 
@@ -493,7 +541,7 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  const roof=base+height+17,roofWidth=width+over*2,roofDepth=depth+over*2;
  const skirtOffset=4,outer=58;
  if(type==='grille')grilleApron(body,skirt,width,depth,base);
- else if(type==='mesh')meshApron(body,skirt,width,depth,base);
+ else if(type==='mesh'||type==='open')chimneyApron(body,skirt,width,depth,base);
  else {
  ring(skirt,width+skirtOffset,depth+skirtOffset,0,width+skirtOffset,depth+skirtOffset,base);
  ring(body,width+outer,depth+outer,1,width+skirtOffset,depth+skirtOffset,6);
@@ -501,7 +549,8 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  ring(body,width+skirtOffset,depth+skirtOffset,base,width,depth,base);
  }
  const inset=Math.min(34,width*.19,depth*.19);
- ring(lining,width,depth,base,width-2*inset,depth-2*inset,base);
+ const lipLevel=type==='mesh'||type==='open'?base-sheet:base;
+ ring(lining,width,depth,lipLevel,width-2*inset,depth-2*inset,lipLevel);
  const datum=rectangle(width,depth,base);
 
  const outlet=p.addons?.outlet?(p.addons.outletSize??125)/2:0;
@@ -537,26 +586,12 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  }
  const supports=create(color,metal,rough);
  supports.sheet=sheet;
- if(type==="mesh"){
-  supports.role="curvedSupports";
-  visibleFasteners(roofRivets,roofWidth,roofDepth,roof-8,3);
-  const inset=2;
-  const reach=Math.min(40,over-2);
-  const corners=rectangle(width-inset*2,depth-inset*2,base);
-  for(const [a,b] of edges(4)){
-   const c=corners[a],e=corners[b],edge=sub(e,c),along=norm(edge);
-   const outward=cross(along,Y),widthScale=Math.min(1,Math.hypot(...edge)/140);
-   for(const t of [.22,.78]){
-    const anchor=mix(c,e,t),head=add(rest(anchor,roof-10),mul(outward,reach));
-    archedSupport(supports,rivets,anchor,outward,base,roof-10,reach,widthScale);
-    const corner=(x,z)=>add(add(head,mul(along,x)),mul(outward,z));
-    const mount=[corner(-5,1),corner(5,1),corner(5,3.6),corner(-5,3.6)];
-    upperRail(roofTabs,mount,roofUnderside,roof-10.5);
-   }
-  }
+ if(type==='mesh'||type==='open'){
+  supports.role=type==='mesh'?'curvedSupports':'foldedSupports';
+  if(type==='mesh')visibleFasteners(roofRivets,roofWidth,roofDepth,roof-8,3);
+  fittedChimneySupports(supports,rivets,width,depth,base,over,roofUnderside,type==='mesh');
  }else{
   supports.role="foldedSupports";
-  if(type==='open')foldedSupports(supports,rivets,width,depth,base,roof-7,Math.min(29,over+1),52,tabToRoof);
   if(type==='trim')foldedSupports(supports,rivets,width-30,depth-30,base,roof-7,0,20,tabToRoof);
   if(type==="grille"){
    const grille=referenceGrille(body,rivets,width,depth,base,roof,over,roofUnderside,p.addons?.mesh);

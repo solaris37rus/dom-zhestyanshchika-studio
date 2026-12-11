@@ -1,8 +1,8 @@
 import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-white-v7';
 import {workshopOrder} from './palette.mjs?v=studio-white-v7';
 import {initRequests} from './requests.mjs?v=studio-white-v7';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-white-v7';
-import {createViewer} from './viewer.mjs?v=studio-white-v7';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-fit-v9';
+import {createViewer} from './viewer.mjs?v=studio-fit-v9';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];
@@ -20,7 +20,7 @@ const finishStep=['Покрытие',['finish-block'],'К сводке'];
 const reviewStep=['Сводка',['review-block']];
 const flows={
   fast:[['Модель',['selection'],'К параметрам'],['Размеры и покрытие',['dimension-block','finish-block'],'Проверить заказ'],['Заказ',['review-block']]],
-  wizard:[modelStep,sizeStep,finishStep,reviewStep],
+  wizard:[modelStep,['Размеры',['dimension-block'],'Подтвердить'],['Покрытие и допы',['finish-block']]],
   batch:[modelStep,sizeStep,['Покрытие',['finish-block'],'Проверить позицию'],['В ведомость',['review-block']]],
   drawing:[modelStep,sizeStep,['Покрытие',['finish-block'],'К эскизу'],['Эскиз',['attachments'],'К черновику'],['Черновик',['review-block']]],
 };
@@ -228,7 +228,10 @@ function paintTiles() {
   const quick=edition.priorities.map(key=>products.get(key)).filter(Boolean);
   if(state&&!quick.includes(state.p))quick.push(state.p);
   // Show photographed forms before exact SKU variants, including in a filtered catalog.
-  if(fromCatalog)all.sort((a,b)=>Number(b.kind==='family'&&photos[b.productKey]?.length>0)-Number(a.kind==='family'&&photos[a.productKey]?.length>0));
+  if(fromCatalog){
+    const rank=p=>p.productKey==='type-smoke'?3:p.productKey==='type-smokeMesh'?2:Number(p.kind==='family'&&photos[p.productKey]?.length>0);
+    all.sort((a,b)=>rank(b)-rank(a));
+  }
   const list=showAll?all.slice(0,limit):quick;
   $('filters').hidden=!showAll;$('result-count').hidden=!showAll;
   $('result-count').textContent=all.length?'Показано '+list.length+' из '+all.length:'Изделия по этим условиям не найдены.';
@@ -408,9 +411,10 @@ function paintRecap() {
   $('price-info').textContent=!valid?'Проверьте введённые значения':total?'По каталогу · '+money.format(total):p.model==='smokeGrille'?'':'Стоимость по запросу';
   const request=$('request');
   request.textContent=total?'В корзину':'Подтвердить';
-  request.hidden=step!==lastStep&&!(fromCatalog&&total);
+  request.hidden=step!==lastStep&&!(step===0&&fromCatalog&&total);
   request.disabled=!valid;
-  $('confirm-slot').hidden=request.hidden;
+  const actions=$(step===0&&fromCatalog&&total?'recap-actions':'step-actions');
+  if(request.parentElement!==actions)actions.append(request);
   if(project){
     $('add-position').hidden=step!==lastStep;
     $('add-position').disabled=!valid;
