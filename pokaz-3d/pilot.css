@@ -188,6 +188,8 @@ body[data-pilot="showcase"] #pilot-outlet-size{
   body[data-pilot="showcase"] #renderer-label{text-align:start}
 }
 
+body[data-pilot="showcase"] .studio-flow[data-step="0"] #settings{display:none}
+#confirm-model{border:1px solid #000}
 #model-actions{
   display:flex;
   flex:none;
@@ -197,4 +199,15 @@ body[data-pilot="showcase"] #pilot-outlet-size{
 }
 @media(max-width:670px){
   #model-actions{order:1;width:100%;justify-content:center;border-top:0;padding:4px 12px 8px}
+}
+
+@media (min-width:671px) and (max-width:760px), (min-width:761px) and (max-height:649px){
+  body[data-pilot="showcase"] .studio-flow[data-step="0"]{align-items:stretch}
+  body[data-pilot="showcase"] .studio-flow[data-step="0"] > .studio-panel{display:flex;flex-direction:column}
+  body[data-pilot="showcase"] .studio-flow[data-step="0"] #selection{
+    flex:1;
+    min-height:0;
+    contain:size;
+    overflow:auto;
+  }
 }
