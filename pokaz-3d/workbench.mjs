@@ -201,8 +201,6 @@ function makeTile(p) {
   }
   const title=element('strong',fromCatalog&&p.kind==='family'&&owner?.catalogTitle?owner.catalogTitle:p.name);
   b.append(title);
-  if(owner?.catalogTitle)b.append(element('small',owner.example?'Визуализация покрытия · '+(paints[p.finish]?.[0]??p.finish):owner.label,'photo-caption'));
-  if(p.detail)b.append(element('small',p.detail,'tile-detail'));
   if(showAll)b.append(element('small',priceOf(p)?money.format(priceOf(p)):p.kind==='sku'?'Цена по запросу':'Изготовление'));
   card.append(b);
   if(priceOf(p)){
