@@ -1,8 +1,8 @@
 import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-request-v13';
 import {workshopOrder} from './palette.mjs?v=studio-white-v7';
 import {initRequests} from './requests.mjs?v=studio-request-v13';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-request-v13';
-import {createViewer} from './viewer.mjs?v=studio-request-v13';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-request-v15';
+import {createViewer} from './viewer.mjs?v=studio-request-v15';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];

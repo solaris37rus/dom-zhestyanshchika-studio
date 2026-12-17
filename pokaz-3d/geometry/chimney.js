@@ -288,7 +288,8 @@ function referenceGrille(body,rivets,width,depth,base,roof,over,ceiling,withMesh
  const grille=create(body.color,body.metal,.46),mesh=create('#c6d1d6',.95,.23);
  rail.role='grilleFrame';posts.role='foldedSupports';grille.role='crossGrille';mesh.role='mesh';
  rail.sheet=posts.sheet=grille.sheet=body.sheet;
- const bottom=base+7,top=roof-18,flare=Math.min(32,over*.7);
+ const lowerHalfWidth=4,lowerHeight=11,upperOutside=2;
+ const bottom=base+7,top=roof-18,flare=Math.min(32,over*.7,over-upperOutside-body.sheet);
  const foot=rectangle(width,depth,bottom),head=rectangle(width+flare*2,depth+flare*2,top);
  const spans=depth>1200&&depth%600===0?depth/600:1;
  const positions=Array.from({length:spans+1},(_,i)=>i*depth/spans);
@@ -299,22 +300,31 @@ function referenceGrille(body,rivets,width,depth,base,roof,over,ceiling,withMesh
    const p=at(u,1,offset);
    return rest(p,ceiling(p[0],p[2]));
   };
-  upperRail(rail,[capPoint(0,-4),capPoint(1,-4),capPoint(1,2),capPoint(0,2)],ceiling,top-12);
+  upperRail(rail,[capPoint(0,-4),capPoint(1,-4),capPoint(1,upperOutside),capPoint(0,upperOutside)],ceiling,top-12);
   for(const [ya,yb,offset] of [[-8,-2,-2],[-2,2,1],[2,5,-2]]){
    panel(rail,[shift(at(0,1,offset),ya),shift(at(1,1,offset),ya),shift(at(1,1,offset),yb),shift(at(0,1,offset),yb)]);
   }
-  bar(rail,at(0,0),at(1,0),8,11);
-  const post=(u,v,offset=1)=>{
-   panel(posts,[at(u,0,offset),at(v,0,offset),capPoint(v,offset),capPoint(u,offset)]);
-   const mid=(u+v)/2;
-   const fix=shift(capPoint(mid,offset),-4.5);
+  bar(rail,at(0,0),at(1,0),2*lowerHalfWidth,lowerHeight);
+  // Wrap the outside of both rails. Adjacent faces share the same corner line.
+  const post=(start,end,corner=0)=>{
+   const profile=distance=>{
+    const sidePoint=add(foot[a],mul(axis,distance));
+    const offsetPoint=offset=>add(add(sidePoint,mul(out,offset)),mul(axis,corner*offset));
+    const lower=offsetPoint(lowerHalfWidth+body.sheet);
+    const upper=offsetPoint(flare+upperOutside+body.sheet);
+    return [rest(lower,base),rest(lower,bottom+lowerHeight/2),
+     rest(upper,top-12),rest(upper,ceiling(upper[0],upper[2]))];
+   };
+   const left=profile(start),right=profile(end);
+   for(let i=0;i<left.length-1;i++)panel(posts,[left[i],right[i],right[i+1],left[i+1]]);
+   const fix=shift(mix(left[2],right[2],.5),6);
    wire(rivets,fix,add(fix,mul(out,2.2)),2.35,12);
   };
-  const legWidth=36/len;
-  post(0,legWidth,0);
-  post(1-legWidth,1,0);
+  const legWidth=36;
+  post(0,legWidth,-1);
+  post(len-legWidth,len,1);
   if(a===0||a===2)for(const position of positions.slice(1,-1)){
-   const u=position/depth;post(u-12/len,u+12/len);
+   post(position-12,position+12);
   }
   const edgeMargin=Math.min(15,len*.08)/len;
   const clippedU=u=>edgeMargin+u*(1-2*edgeMargin);
