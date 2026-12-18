@@ -486,7 +486,16 @@ function upperRail(frame,outline,ceiling,baseY){
  }
 }
 
-function fittedMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,faceAt,bend,ceiling){
+// Use the same height profile for the legs and the infill behind them.
+function supportProfile(base,bend,over,curved){
+ return y=>{
+  const t=Math.max(0,Math.min(1,(y-base)/(bend-base)));
+  const fraction=curved?.18*t+.82*t*t:t;
+  return 4+(over-1.6-4)*fraction;
+ };
+}
+
+function fittedMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,faceAt,bend,ceiling,curved){
  const inset=12;
  const corners=rectangle(width-2*inset,depth-2*inset,bottom);
  for(const [a,b] of edges(4)){
@@ -502,7 +511,7 @@ function fittedMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,faceAt,bend,
   upperRail(joint,outline,ceiling,railFoot);
   bar(frame,point(0,bottom),point(1,bottom),7,15);
   const low=bottom+5,high=railFoot+4,height=high-low;
-  const segments=2;
+  const segments=curved?12:2;
   for(let index=0;index<segments;index++){
    const from=bottom+(high-bottom)*index/segments;
    const to=bottom+(high-bottom)*(index+1)/segments;
@@ -513,7 +522,13 @@ function fittedMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,faceAt,bend,
    const to=Math.min(height,direction>0?len-x:x);
    if(to-from<=2)continue;
    const vertex=t=>point((x+direction*t)/len,low+t,direction*.60);
-   wire(mesh,vertex(from),vertex(to),.77,5);
+   let previous=vertex(from);
+   const steps=curved?Math.max(1,Math.ceil((to-from)/height*8)):1;
+   for(let index=1;index<=steps;index++){
+    const next=vertex(from+(to-from)*index/steps);
+    wire(mesh,previous,next,.77,5);
+    previous=next;
+   }
   }
   for(const u of [.09,.5,.91]){
    for(const at of [point(u,bottom,3.5),point(u,railFoot+6,3.5)]){
@@ -531,6 +546,56 @@ function chimneyApron(body,skirt,w,d,base){
  ring(body,w+wall-2*shelf,d+wall-2*shelf,base,w+wall-2*shelf,d+wall-2*shelf,base+15);
  // The sketch shows a flared lower edge; its angle and developed width are unspecified.
  ring(body,w+wall+24,d+wall+24,lower+body.sheet,w+wall,d+wall,lower+5);
+}
+
+function fittedLeg(part,fast,foot,along,out,legWidth,reach,ceiling,curved,faceAt){
+ const sheet=part.sheet, half=legWidth/2;
+ const point=(x,radial,y=0)=>add(add(rest(foot,y),mul(along,x)),mul(out,radial));
+ const onRoof=x=>{
+  const p=point(x,reach);
+  return rest(p,ceiling(p[0],p[2]));
+ };
+ const upper=[onRoof(-half),onRoof(half)];
+ const bend=upper.map(p=>shift(p,-25));
+ const bottom=foot[1];
+ const at=(x,top,t)=>{
+  const y=bottom+(top[1]-bottom)*t;
+  return point(x,faceAt(y)-4,y);
+ };
+ const rows=curved?18:1;
+ for(let i=0;i<rows;i++){
+  const a=i/rows,b=(i+1)/rows;
+  const surface=[at(-half,bend[0],a),at(half,bend[1],a),at(half,bend[1],b),at(-half,bend[0],b)];
+  panel(part,surface,sheet);
+  for(const [j,k] of [[0,3],[2,1]]){
+   panel(part,[surface[j],surface[k],sub(surface[k],mul(out,3.5)),sub(surface[j],mul(out,3.5))],sheet);
+  }
+ }
+ const lap=Math.min(12,legWidth*.38);
+ panel(part,[point(-half,0,bottom),point(half,0,bottom),point(half,-lap,bottom),point(-half,-lap,bottom)],sheet);
+ for(const i of [0,1]){
+  const a=bend[i],b=upper[i];
+  panel(part,[a,b,sub(b,mul(out,3.5)),sub(a,mul(out,3.5))],sheet);
+ }
+ panel(part,[bend[0],bend[1],upper[1],upper[0]],sheet);
+ const lowerFix=point(0,-lap*.55,bottom+.3);
+ wire(fast,lowerFix,shift(lowerFix,1.4),2.1,10);
+ const topFix=shift(onRoof(0),-12.5);
+ wire(fast,topFix,add(topFix,mul(out,1.4)),2.1,10);
+}
+
+function fittedChimneySupports(part,fast,w,d,base,over,ceiling,curved,faceAt,trim){
+ const inset=-4,outline=rectangle(w-2*inset,d-2*inset,base);
+ for(const [a,b] of edges(4)){
+  const start=outline[a],edge=sub(outline[b],start),along=norm(edge);
+  const out=cross(along,Y),span=Math.hypot(...edge)+2*inset;
+  const offset=Math.min(60,span/3),legWidth=Math.min(trim?20:curved?56:52,span*.3);
+  const positions=[offset,...intermediatePosts(span),span-offset];
+  for(const center of positions){
+   const foot=add(start,mul(along,center-inset));
+   fittedLeg(part,fast,foot,along,out,legWidth,over+inset-1.6,ceiling,curved,faceAt);
+  }
+ }
 }
 
 function pilotChimneyCap(p,width,depth,field,finishSpec){
@@ -576,26 +641,34 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  if(p.addons?.noiseReduction)parts.push(noiseLining(cover,roof));
  if(outlet&&p.addons.pipe)parts.push(internalDuct(body,outlet,base,liningLevel-sheet));
  const roofUnderside=hippedUnderside(roofWidth,roofDepth,roof,rise,sheet);
- const frame=chimneyFrame(body,rivets,width,depth,base,roof,over,roofUnderside);
- const {faceAt,upperBend}=frame;
- parts.push(frame.posts);
- if(type!=="grille"&&(p.addons?.mesh??(type==="mesh"))){
-  const rails=create(color,metal,rough),mesh=create("#c6d1d6",.95,.23);
-  rails.role="meshRails";mesh.role="mesh";
-  const joint=create(color,metal,rough);
-  joint.role="roofFrameJoint";
-  const ceiling=roofUnderside;
-  fittedMeshFrame(rails,mesh,rivets,joint,width,depth,base+8,faceAt,upperBend,ceiling);
-  parts.push(rails,mesh,joint);
- }
- if(type==='grille')parts.push(...referenceGrille(body,frame,roofUnderside,p.addons?.mesh));
- if(type==='mesh')visibleFasteners(roofRivets,roofWidth,roofDepth,roof-8,3);
- if(type==='trim'){
+ if(type==='grille'){
+  const frame=chimneyFrame(body,rivets,width,depth,base,roof,over,roofUnderside);
+  parts.push(frame.posts,...referenceGrille(body,frame,roofUnderside,p.addons?.mesh));
+ }else{
+  const edgeHeight=roofUnderside(roofWidth/2-1.6,roofDepth/2-1.6);
+  const faceAt=supportProfile(base,edgeHeight-25,over,type==='mesh');
+  if(p.addons?.mesh??(type==="mesh")){
+   const rails=create(color,metal,rough),mesh=create("#c6d1d6",.95,.23);
+   rails.role="meshRails";mesh.role="mesh";
+   const joint=create(color,metal,rough);
+   joint.role="roofFrameJoint";
+   const ceiling=roofUnderside;
+   fittedMeshFrame(rails,mesh,rivets,joint,width,depth,base+8,faceAt,edgeHeight-25,ceiling,type==="mesh");
+   parts.push(rails,mesh,joint);
+  }
+  const supports=create(color,metal,rough);
+  supports.sheet=sheet;
+  supports.role=type==='mesh'?'curvedSupports':'foldedSupports';
+  if(type==='mesh')visibleFasteners(roofRivets,roofWidth,roofDepth,roof-8,3);
+  fittedChimneySupports(supports,rivets,width,depth,base,over,roofUnderside,type==='mesh',faceAt,type==='trim');
+  if(type==='trim'){
    const flashing=create(color,metal,rough);
    flashing.sheet=sheet;flashing.role="flashing";
    ring(flashing,width+58,depth+58,base-3,width+58,depth+58,base+2);
    ring(flashing,width+58,depth+58,base+2,width-8,depth-8,base+9);
    parts.push(flashing,...pilotLouvers(body,rivets,width,depth,base+13,roof-10,faceAt));
+  }
+  parts.push(supports);
  }
  return {family:"chimney-cap-"+type,parts:parts.filter(part=>part.i.length),datum,supportPositions};
 }
