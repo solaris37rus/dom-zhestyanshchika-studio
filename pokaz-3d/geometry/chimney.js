@@ -275,20 +275,45 @@ function internalDuct(part,half,base,level){
  ring(duct,half[0]*2,half[2]*2,base,half[0]*2,half[2]*2,level);
  return duct;
 }
-function pilotLouvers(body,rivets,w,d,bottom,top,faceAt){
- const interval=(top-bottom)/4;
- return Array.from({length:4},(_,i)=>{
-  const y=bottom+i*interval,L=Math.min(13,interval*.42);
-  const blade=create(body.color,body.metal,body.rough);
-  blade.sheet=body.sheet;blade.role='trimBand';
-  const outer=2*(faceAt(y-6)-body.sheet);
-  const inner=2*(faceAt(y+L)-Math.min(45,w*.22,d*.22));
-  ring(blade,w+inner,d+inner,y+L,w+outer,d+outer,y+4);
-  ring(blade,w+outer,d+outer,y+4,w+outer,d+outer,y-5);
-  ring(blade,w+outer,d+outer,y-5,w+outer-8,d+outer-8,y-6);
-  visibleFasteners(rivets,w+outer,d+outer,y,2);
-  return blade;
+// Catalog trim cap only. Four aligned sill profiles; hidden folds are illustrative.
+function trimAssembly(body,posts,rivets,w,d,base,top,over,inset,ceiling){
+ const sheet=body.sheet, outer=Math.min(24,over-2);
+ const pitch=(top-base-9)/4;
+ const lip=Math.min(19,pitch*.50),fall=Math.min(10,pitch*.28);
+ const back=Math.min(7,pitch*.16);
+ const levels=Array.from({length:4},(_,i)=>base+9+pitch*(i+.04));
+ // Recessed shelves receive less light under the next lip (viewer has no cast shadows).
+ const shaded=body.color.replace(/[a-f0-9]{2}/gi,c=>Math.round(parseInt(c,16)*.42).toString(16).padStart(2,'0'));
+ const shelves=create(shaded,body.metal,body.rough);
+ shelves.sheet=sheet;shelves.role='trimShelves';
+ const bands=levels.map(y=>{
+  const band=create(body.color,body.metal,body.rough);
+  band.sheet=sheet;band.role='trimBand';
+  const shoulder=y+lip+fall;
+  const profile=[[outer-4,y+1],[outer,y],[outer,y+lip],
+   [-inset+sheet,shoulder],[-inset+sheet,shoulder+back]];
+  for(let i=1;i<profile.length;i++){
+   const [r,a]=profile[i-1],[s,b]=profile[i];
+   ring(i>=3?shelves:band,w+2*r,d+2*r,a,w+2*s,d+2*s,b);
+  }
+  return band;
  });
+ const corners=rectangle(w,d,base);
+ for(const [a,b] of edges(4)){
+  const edge=sub(corners[b],corners[a]),axis=norm(edge),out=cross(axis,Y);
+  const span=Math.hypot(...edge),offset=Math.min(60,span/3);
+  for(const x of [offset,...intermediatePosts(span),span-offset]){
+   const center=add(add(corners[a],mul(axis,x)),mul(out,-inset));
+   const point=(u,r)=>add(add(center,mul(axis,u)),mul(out,r));
+   // 20 mm internal strap from the base shelf to the roof or screen.
+   upperRail(posts,[point(-10,0),point(10,0),point(10,-sheet),point(-10,-sheet)],ceiling,base);
+   for(const y of levels){
+    const fix=rest(center,y+lip+fall+back/2);
+    wire(rivets,fix,add(fix,mul(out,sheet+1)),Math.min(2,back*.4),10);
+   }
+  }
+ }
+ return [...bands,shelves];
 }
 
 function chimneyFrame(body,rivets,width,depth,base,roof,over,ceiling){
@@ -646,27 +671,30 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
   parts.push(frame.posts,...referenceGrille(body,frame,roofUnderside,p.addons?.mesh));
  }else{
   const edgeHeight=roofUnderside(roofWidth/2-1.6,roofDepth/2-1.6);
-  const faceAt=supportProfile(base,edgeHeight-25,over,type==='mesh');
+  const trimInset=Math.min(16,width*.11,depth*.11);
+  const faceAt=type==='trim'?()=>-trimInset-5:supportProfile(base,edgeHeight-25,over,type==='mesh');
   if(p.addons?.mesh??(type==="mesh")){
    const rails=create(color,metal,rough),mesh=create("#c6d1d6",.95,.23);
    rails.role="meshRails";mesh.role="mesh";
    const joint=create(color,metal,rough);
    joint.role="roofFrameJoint";
-   const ceiling=roofUnderside;
-   fittedMeshFrame(rails,mesh,rivets,joint,width,depth,base+8,faceAt,edgeHeight-25,ceiling,type==="mesh");
+   const ceiling=type==="trim"&&screened?()=>liningLevel-sheet:roofUnderside;
+   fittedMeshFrame(rails,mesh,rivets,joint,width,depth,base+8,faceAt,type==="trim"?liningLevel-15:edgeHeight-25,ceiling,type==="mesh");
    parts.push(rails,mesh,joint);
   }
   const supports=create(color,metal,rough);
   supports.sheet=sheet;
   supports.role=type==='mesh'?'curvedSupports':'foldedSupports';
   if(type==='mesh')visibleFasteners(roofRivets,roofWidth,roofDepth,roof-8,3);
-  fittedChimneySupports(supports,rivets,width,depth,base,over,roofUnderside,type==='mesh',faceAt,type==='trim');
   if(type==='trim'){
    const flashing=create(color,metal,rough);
    flashing.sheet=sheet;flashing.role="flashing";
    ring(flashing,width+58,depth+58,base-3,width+58,depth+58,base+2);
    ring(flashing,width+58,depth+58,base+2,width-8,depth-8,base+9);
-   parts.push(flashing,...pilotLouvers(body,rivets,width,depth,base+13,roof-10,faceAt));
+   const ceiling=screened?()=>liningLevel-sheet:roofUnderside;
+   parts.push(flashing,...trimAssembly(body,supports,rivets,width,depth,base,liningLevel,over,trimInset,ceiling));
+  }else{
+   fittedChimneySupports(supports,rivets,width,depth,base,over,roofUnderside,type==='mesh',faceAt,false);
   }
   parts.push(supports);
  }
