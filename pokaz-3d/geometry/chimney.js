@@ -143,8 +143,9 @@ function hip(body,seams,w,d,y,h,opening=0,style="standard"){
  }
 }
 function intermediatePosts(span){
- if(span<1200||span%600!==0)return [];
- return Array.from({length:span/600-1},(_,index)=>(index+1)*600);
+ if(span<1200)return [];
+ const bays=Math.ceil(span/600);
+ return Array.from({length:bays-1},(_,index)=>span*(index+1)/bays);
 }
 function foldedSupports(part,fast,w,d,y0,y1,reach,width,attach){
  const corners=rectangle(w-10,d-10,y0);
