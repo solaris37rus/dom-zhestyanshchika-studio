@@ -1,5 +1,5 @@
 import {workshopPalette} from './palette.mjs?v=studio-request-v16';
-import {chimney} from './geometry/chimney.js?v=studio-request-v18';
+import {chimney} from './geometry/chimney.js?v=studio-request-v19';
 import {gutter} from './geometry/gutter.js?v=studio-white-v7';
 import {profiles} from './geometry/profiles.js?v=studio-white-v7';
 import {hardware} from './geometry/hardware.js?v=studio-white-v7';

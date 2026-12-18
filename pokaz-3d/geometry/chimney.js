@@ -301,6 +301,11 @@ function chimneyFrame(body,rivets,width,depth,base,roof,over,ceiling){
  const foot=rectangle(width,depth,bottom),head=rectangle(width+flare*2,depth+flare*2,top);
  const lowerFace=lowerHalfWidth+body.sheet,upperFace=flare+upperOutside+body.sheet;
  const lowerBend=bottom+lowerHeight/2,upperBend=top-12;
+ // Approximate corner cheeks: 40 at the foot, 62.5 with the standard 45 mm overhang.
+ // The grille opening takes only a small share of the extra roof projection.
+ const footWidth=40, spread=upperFace-lowerFace;
+ const reveal=Math.min(8,spread*(1-22.5/29.55));
+ const headWidth=footWidth+spread-reveal;
  const faceAt=y=>{
   const t=Math.max(0,Math.min(1,(y-lowerBend)/(upperBend-lowerBend)));
   return lowerFace+(upperFace-lowerFace)*t;
@@ -309,27 +314,28 @@ function chimneyFrame(body,rivets,width,depth,base,roof,over,ceiling){
   const axis=norm(sub(foot[b],foot[a])),out=cross(axis,Y),len=a%2?width:depth;
   // Wrap the outside of both rails. Adjacent faces share the same corner line.
   const post=(start,end,corner=0)=>{
-   const profile=distance=>{
+   const profile=(distance,topDistance)=>{
     const sidePoint=add(foot[a],mul(axis,distance));
     const offsetPoint=offset=>add(add(sidePoint,mul(out,offset)),mul(axis,corner*offset));
     const lower=offsetPoint(lowerFace);
-    const upper=offsetPoint(upperFace);
+    const upper=add(offsetPoint(upperFace),mul(axis,topDistance-distance));
     return [rest(lower,base),rest(lower,lowerBend),
      rest(upper,upperBend),rest(upper,ceiling(upper[0],upper[2]))];
    };
-   const left=profile(start),right=profile(end);
+   const widening=headWidth-footWidth;
+   const left=profile(start,corner===1?start-widening:start);
+   const right=profile(end,corner===-1?end+widening:end);
    for(let i=0;i<left.length-1;i++)panel(posts,[left[i],right[i],right[i+1],left[i+1]]);
    const fix=shift(mix(left[2],right[2],.5),6);
    wire(rivets,fix,add(fix,mul(out,2.2)),2.35,12);
   };
-  const legWidth=36;
-  post(0,legWidth,-1);
-  post(len-legWidth,len,1);
+  post(0,footWidth,-1);
+  post(len-footWidth,len,1);
   for(const position of intermediatePosts(len)){
    post(position-12,position+12);
   }
  }
- return {posts,foot,head,bottom,top,faceAt,lowerHalfWidth,lowerHeight,upperOutside,upperBend};
+ return {posts,foot,head,footWidth,headWidth,bottom,top,faceAt,lowerHalfWidth,lowerHeight,upperOutside,upperBend};
 }
 
 function referenceGrille(body,frame,ceiling,withMesh){
@@ -337,7 +343,7 @@ function referenceGrille(body,frame,ceiling,withMesh){
  const grille=create(body.color,body.metal,.46),mesh=create('#c6d1d6',.95,.23);
  rail.role='grilleFrame';grille.role='crossGrille';mesh.role='mesh';
  rail.sheet=grille.sheet=body.sheet;
- const {foot,head,bottom,top,lowerHalfWidth,lowerHeight,upperOutside}=frame;
+ const {foot,head,footWidth,headWidth,bottom,top,lowerHalfWidth,lowerHeight,upperOutside}=frame;
  for(const [a,b] of edges(4)){
   const axis=norm(sub(foot[b],foot[a])),out=cross(axis,Y),len=Math.hypot(...sub(foot[b],foot[a]));
   const at=(u,t,offset=0)=>add(mix(mix(foot[a],foot[b],u),mix(head[a],head[b],u),t),mul(out,offset));
@@ -368,15 +374,21 @@ function referenceGrille(body,frame,ceiling,withMesh){
    }
   }
   const normal=norm(cross(axis,sub(panelPoint(.5,1,0),panelPoint(.5,0,0))));
-  // One row of crosses. Only the base span determines the number of bays.
-  const bays=Math.max(1,Math.round((len-2*edgeMargin*len)/84));
+  // Lay out a single row between the inner edges of the corner cheeks.
+  // Slight overlap hides cut ends under the supports. Height never adds crosses.
+  const lowerMargin=(footWidth-lowerHalfWidth-body.sheet-8)/len;
+  const upperMargin=(headWidth-upperOutside-body.sheet-8)/Math.hypot(...sub(head[b],head[a]));
+  const bays=Math.max(1,Math.round(len*(1-2*lowerMargin)/110));
+  const station=(i,margin)=>margin+(1-2*margin)*i/bays;
   for(let bay=0;bay<bays;bay++){
-   const left=clippedU(bay/bays),right=clippedU((bay+1)/bays);
    for(const direction of [-1,1]){
     const inset=-2+direction*.9;
-    const lower=panelPoint(direction>0?left:right,0,inset);
-    const upper=panelPoint(direction>0?right:left,1,inset);
-    bar(grille,lower,upper,25,body.sheet,normal);
+    const lower=panelPoint(station(direction>0?bay:bay+1,lowerMargin),0,inset);
+    const upper=panelPoint(station(direction>0?bay+1:bay,upperMargin),1,inset);
+    // Horizontal cuts at the rails, 25 mm measured perpendicular to the blade.
+    const transverse=norm(cross(sub(upper,lower),normal));
+    const half=mul(axis,12.5/Math.abs(dot(transverse,axis)));
+    panel(grille,[sub(lower,half),add(lower,half),add(upper,half),sub(upper,half)]);
    }
   }
   if(withMesh)lattice(12,top-bottom,-6,(a,b)=>wire(mesh,a,b,.67,5));
