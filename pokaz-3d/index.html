@@ -10,9 +10,9 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="workbench.css?v=studio-white-v7">
   <link rel="stylesheet" href="editions.css?v=studio-white-v7">
-  <link rel="stylesheet" href="pilot.css?v=studio-request-v13">
+  <link rel="stylesheet" href="pilot.css?v=studio-request-v16">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="workbench.mjs?v=studio-request-v15"></script>
+  <script type="module" src="workbench.mjs?v=studio-request-v16"></script>
 </head>
 <body data-edition="wizard" data-pilot="showcase">
   <svg width="0" height="0" aria-hidden="true" class="photo-filters" xmlns="http://www.w3.org/2000/svg"><defs id="photo-filters"></defs></svg>
@@ -82,9 +82,11 @@
     <label><input id="pilot-addon-outlet" type="checkbox"> Выпуск для дыма</label>
     <div id="pilot-outlet-fields" hidden>
       <p>Для выпуска экран включается автоматически.</p>
-      <label class="outlet-size">Сторона квадратного выпуска, мм (необязательно)
-        <input id="pilot-outlet-size" type="number" step="1" min="1" inputmode="numeric" placeholder="125 в эскизе">
-      </label>
+      <fieldset class="outlet-size">
+        <legend>Размеры выпуска, мм (необязательно)</legend>
+        <label>Длина (A)<input id="pilot-outlet-length" type="number" step="1" min="1" inputmode="numeric" placeholder="125 в эскизе"></label>
+        <label>Ширина (B)<input id="pilot-outlet-width" type="number" step="1" min="1" inputmode="numeric" placeholder="125 в эскизе"></label>
+      </fieldset>
       <p id="pilot-outlet-error" role="status" hidden></p>
       <label><input id="pilot-addon-pipe" type="checkbox"> Примыкание основной трубы</label>
     </div>

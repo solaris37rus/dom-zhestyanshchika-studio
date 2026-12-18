@@ -1,12 +1,12 @@
-import {workshopPalette} from './palette.mjs?v=studio-white-v7';
-import {chimney} from './geometry/chimney.js?v=studio-request-v15';
+import {workshopPalette} from './palette.mjs?v=studio-request-v16';
+import {chimney} from './geometry/chimney.js?v=studio-request-v16';
 import {gutter} from './geometry/gutter.js?v=studio-white-v7';
 import {profiles} from './geometry/profiles.js?v=studio-white-v7';
 import {hardware} from './geometry/hardware.js?v=studio-white-v7';
 
 export const paints = {
   zinc: ['Оцинковка', '#acb5b9'], '7024': ['RAL 7024', '#484c53'],
-  '8017': ['RAL 8017', '#4b3530'], '9003': ['RAL 9003', '#efefea'],
+  '8017': ['RAL 8017', '#4b3530'], '9003': ['RAL 9003', '#fbfdff'],
   '3005': ['RAL 3005', '#632e38'], '6005': ['RAL 6005', '#2a4b40'],
   '5005': ['RAL 5005', '#25517a'], '8007': ['RAL 8007', '#754c35'],
   '9005': ['RAL 9005', '#262626'], '7016': ['RAL 7016', '#374047'],

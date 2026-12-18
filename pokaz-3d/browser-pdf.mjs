@@ -1,5 +1,5 @@
-import {deliveryNames,paymentNames,finishText,hasNoiseOption,chimneyOptionsList} from './validation.mjs?v=studio-request-v13';
-import {machineData} from './spec-pdf-values.mjs?v=studio-white-v7';
+import {deliveryNames,paymentNames,finishText,hasNoiseOption,chimneyOptionsList} from './validation.mjs?v=studio-request-v16';
+import {machineData} from './spec-pdf-values.mjs?v=studio-request-v16';
 
 function loadScript(path){
   return new Promise((resolve,reject)=>{
@@ -25,7 +25,7 @@ function definition(spec,products){
   const rows=spec.lines.map((line,index)=>{
     const product=products.get(line.productKey);
     const sizes=product.fields.map(f=>f.label+' '+fmt.format(line.values[f.key])+' '+f.unit);
-    const seat=/^smoke/.test(product.model)?[fmt.format(line.values.width)+' × '+fmt.format(line.values.depth)+' мм']:[];
+    const seat=/^smoke/.test(product.model)?[fmt.format(line.values.depth)+' × '+fmt.format(line.values.width)+' мм']:[];
     const finish=[finishText(line.finish)];
     if(line.texture)finish.push('Структура: '+line.texture);
     if(line.maker)finish.push('Производитель металла: '+line.maker);

@@ -1,4 +1,4 @@
-import {hasNoiseOption,hasChimneyOptions,chimneyOptions,finishDetails} from './validation.mjs?v=studio-request-v13';
+import {hasNoiseOption,hasChimneyOptions,chimneyOptions,finishDetails} from './validation.mjs?v=studio-request-v16';
 
 export function machineData(ref,order,products){
   const {fulfillment,payment,installation}=order.conditions;

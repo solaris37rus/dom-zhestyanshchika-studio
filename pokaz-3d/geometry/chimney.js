@@ -84,9 +84,9 @@ function roofPanels(body,face,opening){
  if(!opening){panel(body,face,1.05);return;}
  let remaining=face;
  for(const [axis,sign] of [[0,1],[0,-1],[2,1],[2,-1]]){
-  const exposed=clipRoofFace(remaining,axis,sign,opening,false);
+  const exposed=clipRoofFace(remaining,axis,sign,opening[axis],false);
   if(exposed.length>2)panel(body,exposed,1.05);
-  remaining=clipRoofFace(remaining,axis,sign,opening,true);
+  remaining=clipRoofFace(remaining,axis,sign,opening[axis],true);
  }
 }
 function standingFold(part,a,b,height){
@@ -123,8 +123,8 @@ function hip(body,seams,w,d,y,h,opening=0,style="standard"){
   bar(seams,shift(base[i],-13.8),shift(base[j],-13.8),2.7,2.1);
   let p=ridged?(w>=d?(i<2?A:B):(i===0||i===3?A:B)):A;
   const a=shift(mix(base[i],p,.022),1.25);
-  if(opening&&Math.max(Math.abs(p[0]),Math.abs(p[2]))<opening){
-   const end=Math.max(...[0,2].map(axis=>(Math.abs(base[i][axis])-opening)/(Math.abs(base[i][axis])-Math.abs(p[axis]))));
+  if(opening&&Math.abs(p[0])<opening[0]&&Math.abs(p[2])<opening[2]){
+   const end=Math.max(...[0,2].map(axis=>(Math.abs(base[i][axis])-opening[axis])/(Math.abs(base[i][axis])-Math.abs(p[axis]))));
    p=mix(base[i],p,end);
   }
   const b=shift(p,1.25);
@@ -136,10 +136,15 @@ function hip(body,seams,w,d,y,h,opening=0,style="standard"){
  if(ridged&&!opening&&style==="raised")standingFold(seams,A,B,8);
  else if(ridged&&!opening&&style!=="flush"&&style!=="grille")ridge(A,B);
  if(style==="raised"&&Math.min(w,d)>240)roofRibs(seams,roofs);
- if(ridged&&opening<s&&opening>0){
-  ridge(A,mix(A,B,(s-opening)/(2*s)));
-  ridge(mix(A,B,(s+opening)/(2*s)),B);
+ const cut=opening&&opening[w>=d?0:2];
+ if(ridged&&cut&&cut<s){
+  ridge(A,mix(A,B,(s-cut)/(2*s)));
+  ridge(mix(A,B,(s+cut)/(2*s)),B);
  }
+}
+function intermediatePosts(span){
+ if(span<1200||span%600!==0)return [];
+ return Array.from({length:span/600-1},(_,index)=>(index+1)*600);
 }
 function foldedSupports(part,fast,w,d,y0,y1,reach,width,attach){
  const corners=rectangle(w-10,d-10,y0);
@@ -266,16 +271,18 @@ function centered(parts,marks=[]){
 function internalDuct(part,half,base,level){
  const duct=create('#aeb8bb',.7,.4);
  duct.role='internalDuct';duct.sheet=part.sheet;
- ring(duct,half*2,half*2,base,half*2,half*2,level);
+ ring(duct,half[0]*2,half[2]*2,base,half[0]*2,half[2]*2,level);
  return duct;
 }
-function pilotLouvers(body,rivets,w,d,bottom,top){
- const interval=(top-bottom)/4,outer=64;
+function pilotLouvers(body,rivets,w,d,bottom,top,faceAt){
+ const interval=(top-bottom)/4;
  return Array.from({length:4},(_,i)=>{
   const y=bottom+i*interval,L=Math.min(13,interval*.42);
   const blade=create(body.color,body.metal,body.rough);
   blade.sheet=body.sheet;blade.role='trimBand';
-  ring(blade,w-26,d-26,y+L,w+outer,d+outer,y+4);
+  const outer=2*(faceAt(y-6)-body.sheet);
+  const inner=2*(faceAt(y+L)-Math.min(45,w*.22,d*.22));
+  ring(blade,w+inner,d+inner,y+L,w+outer,d+outer,y+4);
   ring(blade,w+outer,d+outer,y+4,w+outer,d+outer,y-5);
   ring(blade,w+outer,d+outer,y-5,w+outer-8,d+outer-8,y-6);
   visibleFasteners(rivets,w+outer,d+outer,y,2);
@@ -289,10 +296,9 @@ function referenceGrille(body,rivets,width,depth,base,roof,over,ceiling,withMesh
  rail.role='grilleFrame';posts.role='foldedSupports';grille.role='crossGrille';mesh.role='mesh';
  rail.sheet=posts.sheet=grille.sheet=body.sheet;
  const lowerHalfWidth=4,lowerHeight=11,upperOutside=2;
- const bottom=base+7,top=roof-18,flare=Math.min(32,over*.7,over-upperOutside-body.sheet);
+ const bottom=base+7,top=roof-18,flare=over-upperOutside-body.sheet-Math.min(11,(over-5)*.275);
  const foot=rectangle(width,depth,bottom),head=rectangle(width+flare*2,depth+flare*2,top);
- const spans=depth>1200&&depth%600===0?depth/600:1;
- const positions=Array.from({length:spans+1},(_,i)=>i*depth/spans);
+ const positions=[0,...intermediatePosts(depth),depth];
  for(const [a,b] of edges(4)){
   const axis=norm(sub(foot[b],foot[a])),out=cross(axis,Y),len=Math.hypot(...sub(foot[b],foot[a]));
   const at=(u,t,offset=0)=>add(mix(mix(foot[a],foot[b],u),mix(head[a],head[b],u),t),mul(out,offset));
@@ -323,23 +329,38 @@ function referenceGrille(body,rivets,width,depth,base,roof,over,ceiling,withMesh
   const legWidth=36;
   post(0,legWidth,-1);
   post(len-legWidth,len,1);
-  if(a===0||a===2)for(const position of positions.slice(1,-1)){
+  for(const position of intermediatePosts(len)){
    post(position-12,position+12);
   }
   const edgeMargin=Math.min(15,len*.08)/len;
   const clippedU=u=>edgeMargin+u*(1-2*edgeMargin);
+  const panelPoint=(u,t,inset)=>{
+   const lower=rest(at(u,0,lowerHalfWidth),bottom+lowerHeight/2);
+   const upper=rest(at(u,1,upperOutside),top-12);
+   return add(mix(lower,upper,t),mul(out,inset));
+  };
   function lattice(pitch,run,inset,draw){
    for(const direction of [-1,1])for(let x=-run;x<len+run;x+=pitch){
     const from=Math.max(0,direction>0?-x:x-len),to=Math.min(run,direction>0?len-x:x);
     if(to-from>2){
-     const A=at(clippedU((x+direction*from)/len),.04+.91*from/run,inset+direction*.9);
-     const B=at(clippedU((x+direction*to)/len),.04+.91*to/run,inset+direction*.9);
+     const A=panelPoint(clippedU((x+direction*from)/len),from/run,inset+direction*.9);
+     const B=panelPoint(clippedU((x+direction*to)/len),to/run,inset+direction*.9);
      draw(A,B);
     }
    }
   }
-  const normal=norm(cross(axis,sub(at(.5,1),at(.5,0))));
-  lattice(84,(top-bottom)*.62,-1,(a,b)=>bar(grille,a,b,23,body.sheet,normal));
+  const normal=norm(cross(axis,sub(panelPoint(.5,1,0),panelPoint(.5,0,0))));
+  // One row of crosses. Only the base span determines the number of bays.
+  const bays=Math.max(1,Math.round((len-2*edgeMargin*len)/84));
+  for(let bay=0;bay<bays;bay++){
+   const left=clippedU(bay/bays),right=clippedU((bay+1)/bays);
+   for(const direction of [-1,1]){
+    const inset=-2+direction*.9;
+    const lower=panelPoint(direction>0?left:right,0,inset);
+    const upper=panelPoint(direction>0?right:left,1,inset);
+    bar(grille,lower,upper,25,body.sheet,normal);
+   }
+  }
   if(withMesh)lattice(12,top-bottom,-6,(a,b)=>wire(mesh,a,b,.67,5));
  }
  return {parts:[rail,posts,grille,mesh],positions};
@@ -353,20 +374,20 @@ function grilleApron(body,skirt,w,d,base){
  for(const [i,p] of bottom.entries())bar(body,p,upper[i],1.3,.5);
 }
 
-// Preserve the upper hood proportions and its square seating collar.
+// Preserve the upper hood proportions and its seating collar.
 function upperOutlet(part,hardware,seat,peak,half,roofSurface){
  const passage=create(part.color,part.metal,part.rough);
  passage.sheet=part.sheet;passage.role="outlet";passage.coatedInside=true;
- const r=half*.89, upper=peak+r*.71;
- ring(passage,r*2,r*2,seat,r*2,r*2,upper);
- const lip=rectangle(r*2,r*2,peak+1);
- const outer=rectangle(half*2+4,half*2+4,0).map(([x,,z])=>[x,roofSurface(x,z)+.4,z]);
+ const rx=half[0]*.89,rz=half[2]*.89,r=Math.min(rx,rz),upper=peak+r*.71;
+ ring(passage,rx*2,rz*2,seat,rx*2,rz*2,upper);
+ const lip=rectangle(rx*2,rz*2,peak+1);
+ const outer=rectangle(half[0]*2+4,half[2]*2+4,0).map(([x,,z])=>[x,roofSurface(x,z)+.4,z]);
  for(const [i,j] of edges(4))panel(passage,[outer[j],outer[i],lip[i],lip[j]]);
  const cap=create(part.color,part.metal,part.rough);
  cap.sheet=part.sheet;cap.role="outletCap";
  const capBase=upper+r*.60+15;
- for(const p of rectangle(r*1.45,r*1.45,upper-3))bar(passage,p,rest(p,capBase-2),5,5);
- hip(cap,hardware,r*2.55,r*2.55,capBase,r*.36);
+ for(const p of rectangle(rx*1.45,rz*1.45,upper-3))bar(passage,p,rest(p,capBase-2),5,5);
+ hip(cap,hardware,rx*2.55,rz*2.55,capBase,r*.36);
  return [passage,cap];
 }
 function noiseLining(roof,level){
@@ -388,7 +409,7 @@ function roofLining(part,width,depth,level,opening){
  const liner=create(part.color,part.metal,part.rough);
  liner.sheet=part.sheet;liner.coatedInside=true;liner.role="screen";
  ring(liner,width,depth,level,width,depth,level+15);
- if(opening)ring(liner,width,depth,level,opening*2,opening*2,level);
+ if(opening)ring(liner,width,depth,level,opening[0]*2,opening[2]*2,level);
  else panel(liner,rectangle(width,depth,level));
  return liner;
 }
@@ -435,37 +456,52 @@ function upperRail(frame,outline,ceiling,baseY){
  }
 }
 
-// The upper strip follows the facets of the cover. The lattice still uses a constant pitch.
-function fittedMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,fixedCeiling,ceiling){
- const corners=rectangle(width,depth,bottom);
+// Use the same height profile for the legs and the infill behind them.
+function supportProfile(base,bend,over,curved){
+ return y=>{
+  const t=Math.max(0,Math.min(1,(y-base)/(bend-base)));
+  const fraction=curved?.18*t+.82*t*t:t;
+  return 4+(over-1.6-4)*fraction;
+ };
+}
+
+function fittedMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,faceAt,bend,ceiling,curved){
+ const inset=12;
+ const corners=rectangle(width-2*inset,depth-2*inset,bottom);
  for(const [a,b] of edges(4)){
   const start=corners[a],end=corners[b];
   const tang=norm(sub(end,start)),outside=cross(tang,Y),len=Math.hypot(...sub(end,start));
-  const point=(u,y,v=0)=>add(rest(mix(start,end,u),y),mul(outside,v));
-  const top=(u,offset)=>{
-   const p=point(u,0,offset);
-   p[1]=fixedCeiling(p[0],p[2]);
-   return p;
+  const point=(u,y,v=0)=>{
+   const offset=faceAt(y);
+   const along=add(rest(mix(start,end,u),y),mul(tang,(2*u-1)*offset));
+   return add(along,mul(outside,offset+v));
   };
-  const a0=top(0,-3.5),b0=top(1,-3.5),a1=top(0,3.5),b1=top(1,3.5);
-  const railFoot=Math.min(a0[1],b0[1],a1[1],b1[1])-15;
-  upperRail(joint,[a0,b0,b1,a1],ceiling,railFoot);
+  const railFoot=bend+10;
+  const outline=[point(0,railFoot,-3.5),point(1,railFoot,-3.5),point(1,railFoot,3.5),point(0,railFoot,3.5)];
+  upperRail(joint,outline,ceiling,railFoot);
   bar(frame,point(0,bottom),point(1,bottom),7,15);
-  for(const u of [0,1])bar(frame,point(u,bottom),point(u,railFoot+1),16,7,outside);
-
-  const low=bottom+5;
-  const high=Math.min(a0[1],b0[1],a1[1],b1[1])-7;
-  const height=high-low;
+  const low=bottom+5,high=railFoot+4,height=high-low;
+  const segments=curved?12:2;
+  for(let index=0;index<segments;index++){
+   const from=bottom+(high-bottom)*index/segments;
+   const to=bottom+(high-bottom)*(index+1)/segments;
+   for(const u of [0,1])bar(frame,point(u,from),point(u,to),16,7,outside);
+  }
   for(const direction of [-1,1])for(let x=-height+2;x<len+height-2;x+=12){
    const from=Math.max(0,direction>0?-x:x-len);
    const to=Math.min(height,direction>0?len-x:x);
-   if(to-from>2){
-    wire(mesh,point((x+direction*from)/len,low+from,direction*.60),
-     point((x+direction*to)/len,low+to,direction*.60),.77,6);
+   if(to-from<=2)continue;
+   const vertex=t=>point((x+direction*t)/len,low+t,direction*.60);
+   let previous=vertex(from);
+   const steps=curved?Math.max(1,Math.ceil((to-from)/height*8)):1;
+   for(let index=1;index<=steps;index++){
+    const next=vertex(from+(to-from)*index/steps);
+    wire(mesh,previous,next,.77,5);
+    previous=next;
    }
   }
   for(const u of [.09,.5,.91]){
-   for(const at of [point(u,bottom,3.5),shift(top(u,3.5),-8)]){
+   for(const at of [point(u,bottom,3.5),point(u,railFoot+6,3.5)]){
     wire(rivets,at,add(at,mul(outside,1.3)),1.9,10);
    }
   }
@@ -482,7 +518,7 @@ function chimneyApron(body,skirt,w,d,base){
  ring(body,w+wall+24,d+wall+24,lower+body.sheet,w+wall,d+wall,lower+5);
 }
 
-function fittedLeg(part,fast,foot,along,out,legWidth,reach,ceiling,curved){
+function fittedLeg(part,fast,foot,along,out,legWidth,reach,ceiling,curved,faceAt){
  const sheet=part.sheet, half=legWidth/2;
  const point=(x,radial,y=0)=>add(add(rest(foot,y),mul(along,x)),mul(out,radial));
  const onRoof=x=>{
@@ -493,8 +529,8 @@ function fittedLeg(part,fast,foot,along,out,legWidth,reach,ceiling,curved){
  const bend=upper.map(p=>shift(p,-25));
  const bottom=foot[1];
  const at=(x,top,t)=>{
-  const fraction=curved?.18*t+.82*t*t:t;
-  return point(x,reach*fraction,bottom+(top[1]-bottom)*t);
+  const y=bottom+(top[1]-bottom)*t;
+  return point(x,faceAt(y)-4,y);
  };
  const rows=curved?18:1;
  for(let i=0;i<rows;i++){
@@ -518,17 +554,16 @@ function fittedLeg(part,fast,foot,along,out,legWidth,reach,ceiling,curved){
  wire(fast,topFix,add(topFix,mul(out,1.4)),2.1,10);
 }
 
-function fittedChimneySupports(part,fast,w,d,base,over,ceiling,curved){
- const inset=5,outline=rectangle(w-2*inset,d-2*inset,base);
+function fittedChimneySupports(part,fast,w,d,base,over,ceiling,curved,faceAt,trim){
+ const inset=-4,outline=rectangle(w-2*inset,d-2*inset,base);
  for(const [a,b] of edges(4)){
   const start=outline[a],edge=sub(outline[b],start),along=norm(edge);
   const out=cross(along,Y),span=Math.hypot(...edge)+2*inset;
-  const offset=Math.min(60,span/3),legWidth=Math.min(curved?56:52,span*.3);
-  const positions=[offset,span-offset];
-  if(curved&&d===1800&&(a===0||a===2))positions.splice(1,0,600,1200);
+  const offset=Math.min(60,span/3),legWidth=Math.min(trim?20:curved?56:52,span*.3);
+  const positions=[offset,...intermediatePosts(span),span-offset];
   for(const center of positions){
    const foot=add(start,mul(along,center-inset));
-   fittedLeg(part,fast,foot,along,out,legWidth,over+inset-1.6,ceiling,curved);
+   fittedLeg(part,fast,foot,along,out,legWidth,over+inset-1.6,ceiling,curved,faceAt);
   }
  }
 }
@@ -561,7 +596,8 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  ring(lining,width,depth,lipLevel,width-2*inset,depth-2*inset,lipLevel);
  const datum=rectangle(width,depth,base);
 
- const outlet=p.addons?.outlet?(p.addons.outletSize??125)/2:0;
+ const options=p.addons;
+ const outlet=options?.outlet?[(options.outletWidth??options.outletSize??125)/2,0,(options.outletLength??options.outletSize??125)/2]:null;
  let supportPositions;
  const screened=Boolean(p.addons?.screen||outlet);
  const cover=create(color,metal,rough);
@@ -575,46 +611,36 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
  if(p.addons?.noiseReduction)parts.push(noiseLining(cover,roof));
  if(outlet&&p.addons.pipe)parts.push(internalDuct(body,outlet,base,liningLevel-sheet));
  const roofUnderside=hippedUnderside(roofWidth,roofDepth,roof,rise,sheet);
- const roofTabs=create(color,metal,rough);
- roofTabs.role="roofSupportJoints";
- const tabToRoof=point=>{
-  const target=roofUnderside(point[0],point[2]);
-  if(target>point[1])bar(roofTabs,point,rest(point,target),10,3,[1,0,0]);
- };
+ const edgeHeight=roofUnderside(roofWidth/2-1.6,roofDepth/2-1.6);
+ const faceAt=supportProfile(base,edgeHeight-25,over,type==='mesh');
  if(type!=="grille"&&(p.addons?.mesh??(type==="mesh"))){
   const rails=create(color,metal,rough),mesh=create("#c6d1d6",.95,.23);
   rails.role="meshRails";mesh.role="mesh";
   const joint=create(color,metal,rough);
   joint.role="roofFrameJoint";
   const ceiling=roofUnderside;
-  const minimumOverhang=p.fields.find(param=>param.key==="overhang")?.min??5;
-  const fixedCeiling=hippedUnderside(width+minimumOverhang*2,depth+minimumOverhang*2,roof,rise,sheet);
-  fittedMeshFrame(rails,mesh,rivets,joint,width-24,depth-24,base+8,fixedCeiling,ceiling);
+  fittedMeshFrame(rails,mesh,rivets,joint,width,depth,base+8,faceAt,edgeHeight-25,ceiling,type==="mesh");
   parts.push(rails,mesh,joint);
  }
  const supports=create(color,metal,rough);
  supports.sheet=sheet;
- if(type==='mesh'||type==='open'){
+ if(type==='grille'){
+  const grille=referenceGrille(body,rivets,width,depth,base,roof,over,roofUnderside,p.addons?.mesh);
+  supportPositions=grille.positions;
+  parts.push(...grille.parts);
+ }else{
   supports.role=type==='mesh'?'curvedSupports':'foldedSupports';
   if(type==='mesh')visibleFasteners(roofRivets,roofWidth,roofDepth,roof-8,3);
-  fittedChimneySupports(supports,rivets,width,depth,base,over,roofUnderside,type==='mesh');
- }else{
-  supports.role="foldedSupports";
-  if(type==='trim')foldedSupports(supports,rivets,width-30,depth-30,base,roof-7,0,20,tabToRoof);
-  if(type==="grille"){
-   const grille=referenceGrille(body,rivets,width,depth,base,roof,over,roofUnderside,p.addons?.mesh);
-   supportPositions=grille.positions;
-   parts.push(...grille.parts);
-  }
-  if(type==="trim"){
+  fittedChimneySupports(supports,rivets,width,depth,base,over,roofUnderside,type==='mesh',faceAt,type==='trim');
+  if(type==='trim'){
    const flashing=create(color,metal,rough);
    flashing.sheet=sheet;flashing.role="flashing";
    ring(flashing,width+58,depth+58,base-3,width+58,depth+58,base+2);
    ring(flashing,width+58,depth+58,base+2,width-8,depth-8,base+9);
-   parts.push(flashing,...pilotLouvers(body,rivets,width,depth,base+13,roof-10));
+   parts.push(flashing,...pilotLouvers(body,rivets,width,depth,base+13,roof-10,faceAt));
   }
  }
- parts.push(supports,roofTabs);
+ parts.push(supports);
  return {family:"chimney-cap-"+type,parts:parts.filter(part=>part.i.length),datum,supportPositions};
 }
 

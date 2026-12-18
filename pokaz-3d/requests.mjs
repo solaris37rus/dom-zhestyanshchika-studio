@@ -1,4 +1,4 @@
-import {checkedLine,checkedRequest,finishText,finishDetails,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-request-v13';
+import {checkedLine,checkedRequest,finishText,finishDetails,maxRows,hasNoiseOption,noiseLabel,chimneyOptionsList} from './validation.mjs?v=studio-request-v16';
 const demo=document.body.dataset.pilot==='showcase';
 const key=demo?'domz-studio-showcase-spec-v1':'domz-director-pilot-specification-v1';
 const $=id=>document.getElementById(id);
@@ -38,6 +38,22 @@ export function initRequests(products,record,edit,add){
   function change(){
     pending=null;saveDraft();resetResult();paint();
   }
+  const viewport=$('requests-specification');
+  const body=$('requests-lines');
+  function fitRows(){
+    const rows=body.rows;
+    if(rows.length<=5){
+      viewport.dataset.firstRow='0';
+      viewport.style.maxHeight='';
+      return;
+    }
+    const header=body.parentElement.tHead.offsetHeight;
+    const first=Math.min(Number(viewport.dataset.firstRow)||0,rows.length-5);
+    const height=rows[first+4].getBoundingClientRect().bottom-rows[first].getBoundingClientRect().top;
+    viewport.style.maxHeight=Math.ceil(header+height+2)+'px';
+  }
+  const observer=new ResizeObserver(fitRows);
+  observer.observe(body.parentElement);
   function paint(){
     $('requests-count').textContent=lines.length;
     $('requests-empty').hidden=lines.length>0;
@@ -76,6 +92,7 @@ export function initRequests(products,record,edit,add){
       }));
       const cell=ui('td','');cell.append(tools);entry.append(detail,qtyCell,cell);return entry;
     }));
+    fitRows();
   }
   function conditional(){
     if(demo)return;
@@ -97,6 +114,13 @@ export function initRequests(products,record,edit,add){
   function revealRow(id){
     requestAnimationFrame(()=>{
       if(demo){
+        const row=Array.from(body.rows).find(entry=>entry.dataset.rowId===id);
+        if(row){
+          const first=Math.max(0,row.sectionRowIndex-4);
+          viewport.dataset.firstRow=String(first);
+          fitRows();
+          viewport.scrollTop=body.rows[first].getBoundingClientRect().top-body.getBoundingClientRect().top;
+        }
         $('requests-title').focus({preventScroll:true});
         $('requests').scrollIntoView({block:'start',behavior:'instant'});
         return;
@@ -125,7 +149,7 @@ export function initRequests(products,record,edit,add){
     try{
       if(demo){
         resetResult();
-        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-request-v13');
+        const {makeDownload}=await import('./browser-pdf.mjs?v=studio-request-v16');
         const output=await makeDownload(payload,products);
         const pdf=$('request-pdf');
         pdf.href=output.pdf;pdf.download=output.fileName;pdf.hidden=false;

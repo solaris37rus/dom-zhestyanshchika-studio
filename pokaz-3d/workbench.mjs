@@ -1,8 +1,8 @@
-import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-request-v13';
-import {workshopOrder} from './palette.mjs?v=studio-white-v7';
-import {initRequests} from './requests.mjs?v=studio-request-v13';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-request-v15';
-import {createViewer} from './viewer.mjs?v=studio-request-v15';
+import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-request-v16';
+import {workshopOrder} from './palette.mjs?v=studio-request-v16';
+import {initRequests} from './requests.mjs?v=studio-request-v16';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-request-v16';
+import {createViewer} from './viewer.mjs?v=studio-request-v16';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];
@@ -239,7 +239,7 @@ function paintTiles() {
 }
 function markPresets() {
   for(const b of $('presets').querySelectorAll('button')){
-    const key=state.values.width+'x'+state.values.depth;
+    const key=state.values.depth+'x'+state.values.width;
     const active=b.dataset.dim==='custom'?
       ![...$('presets').querySelectorAll('button')].some(control=>control.dataset.dim===key):b.dataset.dim===key;
     b.setAttribute('aria-pressed',String(active));
@@ -254,7 +254,8 @@ function paintChimneyOptions(){
   $("pilot-addon-screen").disabled=options.outlet;
   $("pilot-addon-outlet").checked=options.outlet;
   $("pilot-outlet-fields").hidden=!options.outlet;
-  $("pilot-outlet-size").value=options.outletSize??"";
+  $('pilot-outlet-length').value=options.outletLength??'';
+  $('pilot-outlet-width').value=options.outletWidth??'';
   $("pilot-addon-pipe").checked=options.pipe===true;
 }
 function paintInputs() {
@@ -288,7 +289,7 @@ function paintInputs() {
   }));
   $('presets').replaceChildren(...(hasSeat?[[390,390],[520,390],[520,520],[650,390],[650,520]]:[]).map(([a,b])=>{
     const control=button(a+' × '+b,()=>{
-      for(const [key,value] of [['width',a],['depth',b]]){
+      for(const [key,value] of [['depth',a],['width',b]]){
         state.values[key]=value;
         $('param-'+key).value=value;
         $('param-'+key).removeAttribute('aria-invalid');
@@ -301,8 +302,8 @@ function paintInputs() {
   }));
   if(hasSeat){
     const custom=button('Другой размер',()=>{
-      const width=$('param-width');
-      width.focus();width.select();
+      const length=$('param-depth');
+      length.focus();length.select();
     });
     custom.dataset.dim='custom';
     $('presets').append(custom);
@@ -357,7 +358,7 @@ function paintRecap() {
   syncSheet();
   const outletValid=outletFits(state.values,state.chimneyOptions);
   $('pilot-outlet-error').hidden=outletValid;
-  $('pilot-outlet-error').textContent=outletValid?'':'Укажите целую сторону квадрата, которая помещается в экране эскиза.';
+  $('pilot-outlet-error').textContent=outletValid?'':'Введите обе стороны целыми числами меньше соответствующих размеров основания или оставьте оба поля пустыми для эскиза 125 × 125 мм.';
   const s=state,p=s.p;
   $('preview').dataset.productKey=p.productKey;
   $('product-name').textContent=p.name;
@@ -431,6 +432,9 @@ function scheduleMesh() {
     viewer.show(meshFor(s.p,s.values,finish,s.thickness??s.p.sheet,options),s.p);
     $('stage').dataset.meshKey=s.p.productKey;
     $('stage').dataset.finish=finish;
+    const color=paints[finish]?.[1]??'#000000';
+    const [red,green,blue]=color.slice(1).match(/../g).map(pair=>parseInt(pair,16));
+    $('stage').classList.toggle('light-metal',.2126*red+.7152*green+.0722*blue>180);
   });
 }
 function setStep(value,focus=false) {
@@ -599,6 +603,18 @@ async function init() {
     if(!response.ok)throw Error(key);
     return response.json();
   }));
+  for(const product of inventory){
+    const length=product.fields.find(field=>field.key==='depth'&&field.label.startsWith('Длина'));
+    const width=product.fields.find(field=>field.key==='width'&&field.label.startsWith('Ширина'));
+    if(!length||!width)continue;
+    length.label='Длина (A)';
+    width.label='Ширина (B)';
+    product.fields=[length,width,...product.fields.filter(field=>field!==length&&field!==width)];
+    // Catalog seat sizes were stored width first. Keep customer-entered values on their original axes.
+    if(product.kind==='sku'&&/^(smoke|post)/.test(product.model)){
+      [length.value,width.value]=[width.value,length.value];
+    }
+  }
   products=new Map(inventory.map(p=>[p.productKey,p]));
   const priced=new Set(inventory.filter(priceOf).map(p=>p.url));
   const stored=storage(cartKey);
@@ -648,11 +664,13 @@ async function init() {
   for(const name of ['mesh','screen','outlet','pipe'])$('pilot-addon-'+name).addEventListener('change',event=>{
     state.chimneyOptions[name]=event.target.checked;paintChimneyOptions();refresh();
   });
-  $('pilot-outlet-size').addEventListener('input',event=>{
-    const input=event.target;
-    state.chimneyOptions.outletSize=input.validity.badInput?NaN:input.value===''?null:input.valueAsNumber;
-    refresh();
-  });
+  for(const [axis,key] of [['length','outletLength'],['width','outletWidth']]){
+    $('pilot-outlet-'+axis).addEventListener('input',event=>{
+      const input=event.target;
+      state.chimneyOptions[key]=input.validity.badInput?NaN:input.value===''?null:input.valueAsNumber;
+      refresh();
+    });
+  }
   $('qty').addEventListener('input',()=>{
     const n=$('qty').valueAsNumber;
     if(!Number.isInteger(n)||n<1||n>99){invalid($('qty'),'Укажите от 1 до 99 изделий.');return;}

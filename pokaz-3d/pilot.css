@@ -13,7 +13,8 @@
 #request-form{margin-top:16px;padding-top:14px;border-top:1px solid #c7d7d4}
 #request-pdf:not([hidden]){display:inline-block;margin-top:8px}
 @media(max-width:620px){.specification{margin-top:12px;padding:10px}.specification .panel-head button{padding-inline:7px}}
-.request-lines{border:1px solid #c7d7d4;border-radius:8px}
+.request-lines{border:1px solid #c7d7d4;border-radius:8px;overflow-y:auto}
+.request-lines th{position:sticky;top:0;z-index:1}
 .requests-anchor{display:contents}
 .requests-anchor:has(#requests-empty[hidden]){display:flow-root;min-block-size:100dvh}
 .request-table{width:100%;border-collapse:collapse;font-size:.9rem}.request-table th,.request-row td{padding:8px 9px;border-bottom:1px solid #c7d7d4;text-align:left;vertical-align:top}.request-table th{background:#e5efeb}.request-row:focus{outline:2px solid #2c5e54;outline-offset:-2px;background:#edf7ef}.request-row td:last-child{width:1%;white-space:nowrap}.request-row-actions{flex-direction:column;align-items:stretch}
@@ -41,8 +42,7 @@
 .request-row p,.request-row strong{overflow-wrap:anywhere}
 .request-row details summary{cursor:pointer;color:#285d53;font-size:.79rem}
 .request-qty{width:76px}.request-qty input{width:100%;min-width:0;padding:5px;border:1px solid #9cafae;border-radius:4px;background:white;color:#203638}
-#pilot-outlet-fields .outlet-size{display:grid;justify-items:start;gap:4px}
-#pilot-outlet-size{max-width:175px}
+body[data-edition="wizard"] .preview #stage.light-metal{background:radial-gradient(ellipse at 48% 40%,#404951,#182128)}
 #pilot-outlet-error{color:#8e2b26}
 @media(max-width:620px){
   .request-table th,.request-row td{padding:5px}
@@ -173,11 +173,13 @@ body[data-edition="wizard"] .primary{background:#ffd428;color:#191812}
 
 body[data-pilot="showcase"] .wizard-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
 body[data-pilot="showcase"] .tile .catalog-photo{background:#fff}
-body[data-pilot="showcase"] #pilot-outlet-fields .outlet-size{
-  display:block;
-  width:100%;
+#pilot-outlet-fields .outlet-size{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));
+  gap:8px;min-width:0;border:0;margin:8px 0;padding:0;
 }
-body[data-pilot="showcase"] #pilot-outlet-size{
+.outlet-size legend{padding:0 0 6px;font-weight:700}
+.extra-option .outlet-size label{display:block;width:100%;min-width:0}
+.extra-option .outlet-size input{
   width:100%;
   height:auto;
   max-width:240px;
