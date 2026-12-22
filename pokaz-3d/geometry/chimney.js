@@ -520,6 +520,43 @@ function supportProfile(base,bend,over,curved){
  };
 }
 
+// Dedicated mesh cap: vertical frame inside the curved legs, independent of roof projection.
+function uprightMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,fixedCeiling,ceiling){
+ const corners=rectangle(width,depth,bottom);
+ for(const [a,b] of edges(4)){
+  const start=corners[a],end=corners[b];
+  const tang=norm(sub(end,start)),outside=cross(tang,Y),len=Math.hypot(...sub(end,start));
+  const point=(u,y,v=0)=>add(rest(mix(start,end,u),y),mul(outside,v));
+  const top=(u,offset)=>{
+   const p=point(u,0,offset);
+   p[1]=fixedCeiling(p[0],p[2]);
+   return p;
+  };
+  const a0=top(0,-3.5),b0=top(1,-3.5),a1=top(0,3.5),b1=top(1,3.5);
+  const railFoot=Math.min(a0[1],b0[1],a1[1],b1[1])-15;
+  upperRail(joint,[a0,b0,b1,a1],ceiling,railFoot);
+  bar(frame,point(0,bottom),point(1,bottom),7,15);
+  for(const u of [0,1])bar(frame,point(u,bottom),point(u,railFoot+1),16,7,outside);
+
+  const low=bottom+5;
+  const high=Math.min(a0[1],b0[1],a1[1],b1[1])-7;
+  const height=high-low;
+  for(const direction of [-1,1])for(let x=-height+2;x<len+height-2;x+=12){
+   const from=Math.max(0,direction>0?-x:x-len);
+   const to=Math.min(height,direction>0?len-x:x);
+   if(to-from>2){
+    wire(mesh,point((x+direction*from)/len,low+from,direction*.60),
+     point((x+direction*to)/len,low+to,direction*.60),.77,6);
+   }
+  }
+  for(const u of [.09,.5,.91]){
+   for(const at of [point(u,bottom,3.5),shift(top(u,3.5),-8)]){
+    wire(rivets,at,add(at,mul(outside,1.3)),1.9,10);
+   }
+  }
+ }
+}
+
 function fittedMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,faceAt,bend,ceiling,curved){
  const inset=12;
  const corners=rectangle(width-2*inset,depth-2*inset,bottom);
@@ -678,8 +715,16 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
    rails.role="meshRails";mesh.role="mesh";
    const joint=create(color,metal,rough);
    joint.role="roofFrameJoint";
-   const ceiling=type==="trim"&&screened?()=>liningLevel-sheet:roofUnderside;
-   fittedMeshFrame(rails,mesh,rivets,joint,width,depth,base+8,faceAt,type==="trim"?liningLevel-15:edgeHeight-25,ceiling,type==="mesh");
+   if(type==='mesh'){
+    const minimumOverhang=p.fields?.find(param=>param.key==="overhang")?.min??5;
+    const fixed=hippedUnderside(width+2*minimumOverhang,depth+2*minimumOverhang,roof,rise,sheet);
+    const ceiling=screened?()=>liningLevel-sheet:roofUnderside;
+    const limit=screened?()=>liningLevel-sheet:fixed;
+    uprightMeshFrame(rails,mesh,rivets,joint,width-24,depth-24,base+8,limit,ceiling);
+   }else{
+    const ceiling=type==="trim"&&screened?()=>liningLevel-sheet:roofUnderside;
+    fittedMeshFrame(rails,mesh,rivets,joint,width,depth,base+8,faceAt,type==="trim"?liningLevel-15:edgeHeight-25,ceiling,false);
+   }
    parts.push(rails,mesh,joint);
   }
   const supports=create(color,metal,rough);
