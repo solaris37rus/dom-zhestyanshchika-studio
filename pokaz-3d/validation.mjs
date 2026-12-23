@@ -55,6 +55,9 @@ export const priceOf=p=>p?.kind==='sku'&&/^\d[\d\s]*(?:[.,]\d{1,2})?\s*₽$/.tes
 export const fixedConfiguration=(p,values,finish)=>
   p.kind==='sku'&&p.finish===finish&&p.fields.every(field=>values[field.key]===field.value);
 export const needsSheet=(p,values,finish)=>Boolean(p.activeThickness&&!fixedConfiguration(p,values,finish));
+// Display clearance for the folded edges and sheet thickness, not a workshop limit.
+export const trimCapacity=height=>Math.floor((height-9)/(8*.55));
+export const trimDefault=overhang=>Math.min(24,overhang-2);
 const validDim=(field,value)=>Number.isFinite(value)&&value>=field.min&&value<=field.max&&
   (!field.options||field.options.includes(value))&&Math.abs((value-field.min)/field.step-Math.round((value-field.min)/field.step))<1e-6;
 const fail=message=>{throw new Error(message);};
@@ -70,10 +73,16 @@ export function checkedLine(row,products){
   const maker=field({...row,maker:row.maker??''},'maker',80,false);
   if(product.spec?.supply&&(texture||maker))fail('Для этой позиции данные металла указаны в каталоге.');
   const values=Object.fromEntries(product.fields.map(field=>{
-    const value=row.values?.[field.key];
+    // Saved rows from before the controls used four levels and a roof-dependent edge.
+    let value=row.values?.[field.key];
+    if(product.model==='smokeTrim' && value===undefined){
+      if(field.key==='trimCount')value=4;
+      if(field.key==='trimProjection')value=trimDefault(row.values?.overhang);
+    }
     if(!validDim(field,value))fail(product.name+' — проверьте поле «'+field.label+'».');
     return [field.key,value];
   }));
+  if(product.model==='smokeTrim'&&values.trimCount>trimCapacity(values.height))fail('Для этого количества нащельников увеличьте просвет.');
   const fixed=fixedConfiguration(product,values,finish);
   if(row.noiseReduction!==undefined&&typeof row.noiseReduction!=='boolean')fail('Некорректное значение шумоподавления.');
   if(row.noiseReduction&&!hasNoiseOption(product))fail('Для этого изделия шумоподавление недоступно.');

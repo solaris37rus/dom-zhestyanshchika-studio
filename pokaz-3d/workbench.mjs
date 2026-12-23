@@ -1,8 +1,8 @@
-import {needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-request-v16';
+import {trimCapacity,trimDefault,needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-request-v23';
 import {workshopOrder} from './palette.mjs?v=studio-request-v16';
-import {initRequests} from './requests.mjs?v=studio-request-v16';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-request-v22';
-import {createViewer} from './viewer.mjs?v=studio-request-v22';
+import {initRequests} from './requests.mjs?v=studio-request-v23';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-request-v23';
+import {createViewer} from './viewer.mjs?v=studio-request-v23';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];
@@ -131,6 +131,10 @@ function cleanState(row) {
     const n=row.values?.[f.key];
     if(fits(f,n))s.values[f.key]=n;
   }
+  if(p.model==='smokeTrim'){
+    if(row.values?.trimCount===undefined)s.values.trimCount=4;
+    if(row.values?.trimProjection===undefined)s.values.trimProjection=trimDefault(s.values.overhang);
+  }
   if(!finishLocked(p)&&Object.hasOwn(paints,row.finish))s.finish=row.finish;
   s.texture=typeof row.texture==='string'?row.texture:'';
   s.maker=typeof row.maker==='string'?row.maker:'';
@@ -258,6 +262,16 @@ function paintChimneyOptions(){
   $('pilot-outlet-width').value=options.outletWidth??'';
   $("pilot-addon-pipe").checked=options.pipe===true;
 }
+function trimHints(){
+  const {height,trimCount,trimProjection,overhang}=state.values;
+  const delta=trimProjection-overhang;
+  $('range-trimProjection').textContent='От основания. '+(delta===0?'Вровень с крышей':delta>0?'За край крыши на '+delta+' мм':'До края крыши '+(-delta)+' мм');
+  const limit=trimCapacity(height);
+  $('param-trimCount').max=limit;
+  $('trim-minus').disabled=trimCount<=1;
+  $('trim-plus').disabled=trimCount>=limit;
+  $('range-trimCount').textContent='На каждой из четырёх сторон';
+}
 function paintInputs() {
   const p=state.p;
   const hasSeat=p.fields.some(f=>f.key==='width')&&p.fields.some(f=>f.key==='depth')&&/^smoke|^post/.test(p.model);
@@ -272,21 +286,47 @@ function paintInputs() {
       input.inputMode=f.step===1?'numeric':'decimal';
     }
     input.value=state.values[f.key];
-    const label=element('label');
+    let label=element('label');
     const range=element('small',f.options?'Количество, шт.':fmt.format(f.min)+'–'+notation(f.max,f.unit));
     range.id='range-'+f.key;
     input.setAttribute('aria-describedby',range.id);
-    label.append(element('span',f.key==='overhang'?f.label+', мм':f.label),input,range);
+    label.append(element('span',['overhang','trimProjection'].includes(f.key)?f.label+', мм':f.label),input,range);
+    if(f.key==='trimCount'){
+      const spin=element('div','','trim-stepper');
+      for(const delta of [-1,1]){
+        const b=button(delta<0?'−':'+',()=>{
+          input.value=state.values.trimCount+delta;
+          input.dispatchEvent(new Event('input',{bubbles:true}));
+        });
+        b.id=delta<0?'trim-minus':'trim-plus';
+        b.setAttribute('aria-label',(delta<0?'Уменьшить':'Увеличить')+' количество нащельников');
+        spin.append(b);
+      }
+      spin.firstChild.after(input);
+      label=element('div','','trim-field');
+      const title=element('label',f.label);title.htmlFor=input.id;
+      label.append(title,spin,range);
+    }
     input.addEventListener('input',()=>{
       const value=f.options?Number(input.value):input.valueAsNumber;
       if(!fits(f,value)){invalid(input,'Проверьте поле «'+f.label+'» и допустимый диапазон.');return;}
       input.removeAttribute('aria-invalid');
       state.values[f.key]=value;
+      if(p.model==='smokeTrim'){
+        trimHints();
+        if(state.values.trimCount>trimCapacity(state.values.height)){
+          invalid($('param-trimCount'),'Для такого количества нащельников увеличьте просвет или уменьшите количество.');
+          return;
+        }
+        const count=$('param-trimCount');
+        if(count.valueAsNumber===state.values.trimCount)count.removeAttribute('aria-invalid');
+      }
       if(!$('settings').querySelector('[aria-invalid="true"]'))$('validation').hidden=true;
       markPresets();refresh();
     });
     return label;
   }));
+  if(p.model==='smokeTrim')trimHints();
   $('presets').replaceChildren(...(hasSeat?[[390,390],[520,390],[520,520],[650,390],[650,520]]:[]).map(([a,b])=>{
     const control=button(a+' × '+b,()=>{
       for(const [key,value] of [['depth',a],['width',b]]){
@@ -362,7 +402,7 @@ function paintRecap() {
   const s=state,p=s.p;
   $('preview').dataset.productKey=p.productKey;
   $('product-name').textContent=p.name;
-  $('product-detail').textContent=p.detail??'';
+  $('product-detail').textContent=p.model==='smokeTrim'?'Нащельников на сторону — '+s.values.trimCount+' · закрытая юбка у основания':p.detail??'';
   $('product-detail').hidden=!p.detail;
   $('product-meta').textContent=p.category+' · '+(p.kind==='sku'?p.productKey+(p.makerArticle?' · арт. '+p.makerArticle:''):'Форма на заказ');
   const props=p.fields.map(f=>[f.label,notation(s.values[f.key],f.unit)]);
@@ -423,6 +463,7 @@ function scheduleMesh() {
   cancelAnimationFrame(renderFrame);
   renderFrame=requestAnimationFrame(()=>{
     const s=state;
+    if(s.p.model==='smokeTrim'&&s.values.trimCount>trimCapacity(s.values.height))return;
     const finish=compareZinc?'zinc':s.finish??'zinc';
     const options=hasChimneyOptions(s.p)?{...s.chimneyOptions,noiseReduction:s.noiseReduction}:undefined;
     if(options&&!outletFits(s.values,options)){options.outlet=false;options.screen=true;}
@@ -604,6 +645,13 @@ async function init() {
     return response.json();
   }));
   for(const product of inventory){
+    if(product.model==='smokeTrim'){
+      const overhang=product.fields.find(f=>f.key==='overhang').value;
+      product.fields.push(
+        {key:'trimCount',label:'Количество нащельников на сторону',value:5,min:1,max:Number.MAX_SAFE_INTEGER,unit:'шт.',step:1},
+        {key:'trimProjection',label:'Длина выпуска нащельника',value:trimDefault(overhang),min:0,max:Number.MAX_SAFE_INTEGER,unit:'мм',step:1}
+      );
+    }
     const length=product.fields.find(field=>field.key==='depth'&&field.label.startsWith('Длина'));
     const width=product.fields.find(field=>field.key==='width'&&field.label.startsWith('Ширина'));
     if(!length||!width)continue;

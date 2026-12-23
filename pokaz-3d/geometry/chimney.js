@@ -275,13 +275,14 @@ function internalDuct(part,half,base,level){
  ring(duct,half[0]*2,half[2]*2,base,half[0]*2,half[2]*2,level);
  return duct;
 }
-// Catalog trim cap only. Four aligned sill profiles; hidden folds are illustrative.
-function trimAssembly(body,posts,rivets,w,d,base,top,over,inset,ceiling){
- const sheet=body.sheet, outer=Math.min(24,over-2);
- const pitch=(top-base-9)/4;
+// Catalog trim cap only. Aligned sill profiles; hidden folds are illustrative.
+function trimAssembly(body,posts,rivets,w,d,base,top,count,outer,inset,ceiling){
+ const sheet=body.sheet;
+ const pitch=(top-base-9)/count;
  const lip=Math.min(19,pitch*.50),fall=Math.min(10,pitch*.28);
  const back=Math.min(7,pitch*.16);
- const levels=Array.from({length:4},(_,i)=>base+9+pitch*(i+.04));
+ const used=lip+fall+back;
+ const levels=Array.from({length:count},(_,i)=>base+9+pitch*i+(pitch-used)/2);
  // Recessed shelves receive less light under the next lip (viewer has no cast shadows).
  const shaded=body.color.replace(/[a-f0-9]{2}/gi,c=>Math.round(parseInt(c,16)*.42).toString(16).padStart(2,'0'));
  const shelves=create(shaded,body.metal,body.rough);
@@ -290,23 +291,45 @@ function trimAssembly(body,posts,rivets,w,d,base,top,over,inset,ceiling){
   const band=create(body.color,body.metal,body.rough);
   band.sheet=sheet;band.role='trimBand';
   const shoulder=y+lip+fall;
-  const profile=[[outer-4,y+1],[outer,y],[outer,y+lip],
+  const profile=[[outer-4,y+Math.min(1,lip/2)],[outer,y],[outer,y+lip],
    [-inset+sheet,shoulder],[-inset+sheet,shoulder+back]];
   for(let i=1;i<profile.length;i++){
    const [r,a]=profile[i-1],[s,b]=profile[i];
    ring(i>=3?shelves:band,w+2*r,d+2*r,a,w+2*s,d+2*s,b);
   }
+  // Trim the back of the folded hem flush with the specified outer face.
+  for(let i=0;i<band.v.length;i+=3){
+   for(const axis of [0,2]){
+    const limit=(axis===0?w:d)/2+outer;
+    band.v[i+axis]=Math.max(-limit,Math.min(limit,band.v[i+axis]));
+   }
+  }
   return band;
  });
+ // One continuous L section at each inner corner. The two wings meet on a miter.
  const corners=rectangle(w,d,base);
  for(const [a,b] of edges(4)){
   const edge=sub(corners[b],corners[a]),axis=norm(edge),out=cross(axis,Y);
-  const span=Math.hypot(...edge),offset=Math.min(60,span/3);
-  for(const x of [offset,...intermediatePosts(span),span-offset]){
+  const span=Math.hypot(...edge);
+  const corner=add(add(corners[a],mul(axis,inset)),mul(out,-inset));
+  const point=(u,v)=>add(add(corner,mul(axis,u)),mul(out,-v));
+  const end=20;
+  const outline=[[0,0],[end,0],[end,sheet],[sheet,sheet],[sheet,end],[0,end]];
+  const angle=create(body.color,body.metal,body.rough);
+  angle.role='trimCorner';angle.sheet=sheet;
+  // Shared vertices along the bend. The roof hip crosses the section along 0–3.
+  const foot=outline.map(([u,v])=>point(u,v));
+  const head=foot.map(p=>rest(p,ceiling(p[0],p[2])));
+  verts(angle,foot);verts(angle,head);
+  for(const [i,j] of edges(6))angle.i.push(i,j,j+6,i,j+6,i+6);
+  for(const [i,j,k] of [[0,1,2],[0,2,3],[0,3,4],[0,4,5]]){
+   angle.i.push(i,k,j,i+6,j+6,k+6);
+  }
+  bands.push(angle);
+  for(const x of [inset+end/2,...intermediatePosts(span),span-inset-end/2]){
    const center=add(add(corners[a],mul(axis,x)),mul(out,-inset));
    const point=(u,r)=>add(add(center,mul(axis,u)),mul(out,r));
-   // 20 mm internal strap from the base shelf to the roof or screen.
-   upperRail(posts,[point(-10,0),point(10,0),point(10,-sheet),point(-10,-sheet)],ceiling,base);
+   if(x>inset+end && x<span-inset-end)upperRail(posts,[point(-10,0),point(10,0),point(10,-sheet),point(-10,-sheet)],ceiling,base);
    for(const y of levels){
     const fix=rest(center,y+lip+fall+back/2);
     wire(rivets,fix,add(fix,mul(out,sheet+1)),Math.min(2,back*.4),10);
@@ -546,7 +569,7 @@ function uprightMeshFrame(frame,mesh,rivets,joint,width,depth,bottom,fixedCeilin
    const to=Math.min(height,direction>0?len-x:x);
    if(to-from>2){
     wire(mesh,point((x+direction*from)/len,low+from,direction*.60),
-     point((x+direction*to)/len,low+to,direction*.60),.77,6);
+     point((x+direction*to)/len,low+to,direction*.60),.385,6);
    }
   }
   for(const u of [.09,.5,.91]){
@@ -715,7 +738,7 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
    rails.role="meshRails";mesh.role="mesh";
    const joint=create(color,metal,rough);
    joint.role="roofFrameJoint";
-   if(type==='mesh'){
+   if(type==='mesh'||type==='open'){
     const minimumOverhang=p.fields?.find(param=>param.key==="overhang")?.min??5;
     const fixed=hippedUnderside(width+2*minimumOverhang,depth+2*minimumOverhang,roof,rise,sheet);
     const ceiling=screened?()=>liningLevel-sheet:roofUnderside;
@@ -737,7 +760,9 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
    ring(flashing,width+58,depth+58,base-3,width+58,depth+58,base+2);
    ring(flashing,width+58,depth+58,base+2,width-8,depth-8,base+9);
    const ceiling=screened?()=>liningLevel-sheet:roofUnderside;
-   parts.push(flashing,...trimAssembly(body,supports,rivets,width,depth,base,liningLevel,over,trimInset,ceiling));
+   const count=p.params?.trimCount??field('trimCount',5);
+   const projection=p.params?.trimProjection??Math.min(24,over-2);
+   parts.push(flashing,...trimAssembly(body,supports,rivets,width,depth,base,liningLevel,count,projection,trimInset,ceiling));
   }else{
    fittedChimneySupports(supports,rivets,width,depth,base,over,roofUnderside,type==='mesh',faceAt,false);
   }

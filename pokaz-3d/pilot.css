@@ -221,3 +221,10 @@ body[data-pilot="showcase"] :is(#intro-copy,#compare-zinc){display:none}
 .request-consents label{display:flex;align-items:flex-start;gap:8px;margin:6px 0}
 .request-consents input[type=checkbox]{width:17px;height:17px;min-height:0;flex:none;margin:2px 0 0;accent-color:#24564e}
 .request-consents p{margin:8px 0 0;color:var(--muted);font-size:.875rem}
+
+#requests-add.primary{color:#000}
+#dimensions .trim-field{display:grid;align-content:start;gap:4px;min-width:0;font-size:12px}
+#dimensions .trim-stepper{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:4px}
+#dimensions .trim-stepper button{padding:0;font-size:20px;min-height:40px}
+#param-trimCount{text-align:center;appearance:textfield;padding-inline:2px}
+#param-trimCount::-webkit-inner-spin-button{appearance:none}
