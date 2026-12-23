@@ -423,16 +423,18 @@ function referenceGrille(body,frame,ceiling,withMesh){
   }
   const normal=norm(cross(axis,sub(panelPoint(.5,1,0),panelPoint(.5,0,0))));
   // Lay out a single row between the inner edges of the corner cheeks.
-  // Slight overlap hides cut ends under the supports. Height never adds crosses.
+  // Each pair lands separately on both rails. Height never adds crosses.
   const lowerMargin=(footWidth-lowerHalfWidth-body.sheet-8)/len;
   const upperMargin=(headWidth-upperOutside-body.sheet-8)/Math.hypot(...sub(head[b],head[a]));
-  const bays=Math.max(1,Math.round(len*(1-2*lowerMargin)/110));
+  // Preview spacing based on span alone, independent of clearance and roof overhang.
+  const bays=Math.max(1,Math.round(len*(1-2*lowerMargin)/82));
   const station=(i,margin)=>margin+(1-2*margin)*i/bays;
+  const insetFraction=bays===1?0:.15;
   for(let bay=0;bay<bays;bay++){
    for(const direction of [-1,1]){
     const inset=-2+direction*.9;
-    const lower=panelPoint(station(direction>0?bay:bay+1,lowerMargin),0,inset);
-    const upper=panelPoint(station(direction>0?bay+1:bay,upperMargin),1,inset);
+    const lower=panelPoint(station(bay+(direction>0?insetFraction:1-insetFraction),lowerMargin),0,inset);
+    const upper=panelPoint(station(bay+(direction>0?1-insetFraction:insetFraction),upperMargin),1,inset);
     // Horizontal cuts at the rails, 12.5 mm measured perpendicular to the blade.
     const transverse=norm(cross(sub(upper,lower),normal));
     const half=mul(axis,6.25/Math.abs(dot(transverse,axis)));
