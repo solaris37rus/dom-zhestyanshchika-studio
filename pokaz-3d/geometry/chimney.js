@@ -755,14 +755,10 @@ function pilotChimneyCap(p,width,depth,field,finishSpec){
   supports.role=type==='mesh'?'curvedSupports':'foldedSupports';
   if(type==='mesh')visibleFasteners(roofRivets,roofWidth,roofDepth,roof-8,3);
   if(type==='trim'){
-   const flashing=create(color,metal,rough);
-   flashing.sheet=sheet;flashing.role="flashing";
-   ring(flashing,width+58,depth+58,base-3,width+58,depth+58,base+2);
-   ring(flashing,width+58,depth+58,base+2,width-8,depth-8,base+9);
    const ceiling=screened?()=>liningLevel-sheet:roofUnderside;
    const count=p.params?.trimCount??field('trimCount',5);
    const projection=p.params?.trimProjection??Math.min(24,over-2);
-   parts.push(flashing,...trimAssembly(body,supports,rivets,width,depth,base,liningLevel,count,projection,trimInset,ceiling));
+   parts.push(...trimAssembly(body,supports,rivets,width,depth,base,liningLevel,count,projection,trimInset,ceiling));
   }else{
    fittedChimneySupports(supports,rivets,width,depth,base,over,roofUnderside,type==='mesh',faceAt,false);
   }
