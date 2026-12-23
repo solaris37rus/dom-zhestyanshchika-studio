@@ -433,9 +433,9 @@ function referenceGrille(body,frame,ceiling,withMesh){
     const inset=-2+direction*.9;
     const lower=panelPoint(station(direction>0?bay:bay+1,lowerMargin),0,inset);
     const upper=panelPoint(station(direction>0?bay+1:bay,upperMargin),1,inset);
-    // Horizontal cuts at the rails, 25 mm measured perpendicular to the blade.
+    // Horizontal cuts at the rails, 12.5 mm measured perpendicular to the blade.
     const transverse=norm(cross(sub(upper,lower),normal));
-    const half=mul(axis,12.5/Math.abs(dot(transverse,axis)));
+    const half=mul(axis,6.25/Math.abs(dot(transverse,axis)));
     panel(grille,[sub(lower,half),add(lower,half),add(upper,half),sub(upper,half)]);
    }
   }
