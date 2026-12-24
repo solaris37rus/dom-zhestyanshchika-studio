@@ -192,7 +192,7 @@ export function profiles(p){
  const center=(Math.max(...section.map(r=>r[1]))+Math.min(...section.map(r=>r[1])))/2;
  const local=section.map(([x,y])=>[x,y-center]);
  const foldedDrip=key==="sill"||key==="baseDrip";
- const parts=[shell(local,span,p.thickness??1.05,metal,0,foldedDrip?7:3)];
+ const parts=[shell(local,span,p.thickness??1.05,metal,0,foldedDrip?7:6)];
  if(foldedDrip)parts[0].role="roundedDripHem";
  if(key==='roofStrip'){
   const point=103;

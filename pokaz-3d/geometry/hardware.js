@@ -79,30 +79,31 @@ function coat(p,fallback=steel){
  return pal[id]?{color:pal[id],metal:.23,rough:.49}:fallback;
 }
 function grille(p,w,h,ext,m,bodyDepth){
- const z=clamp(bodyDepth ? bodyDepth*(ext ? .78 : .58) : (ext?29:19),14,130), f=clamp(w*.029,7,17), ss=w/2-f/2,sh=h/2-f/2;
+ const z=clamp(bodyDepth || (ext?29:19),5,2000), f=clamp(w*.029,7,17), ss=w/2-f/2,sh=h/2-f/2;
  for(const x of [-ss,ss])box(p,[x,0,0],f,h,z,m);
  for(const y of [-sh,sh])box(p,[0,y,0],w-2*f,f,z,m);
- const d=z/2+2;
+ const d=z/2+1;
  for(const x of [-ss,ss])box(p,[x,0,d],f*1.22,h,2,m);
  for(const y of [-sh,sh])box(p,[0,y,d],w-2*f*1.22,f*1.22,2,m);
  const n=clamp(Math.round(h/(ext?28:17)),5,24);
- const step=(h-2*f)/n, slope=ext?10:4;
+ const step=(h-2*f)/n, slope=Math.min(step*.42,ext?10:4);
  for(let j=0;j<n;j++){
   const y=-h/2+f+(j+.53)*step,x=w/2-f;
   const outer=[[-x,y-step*.26,z*.43],[x,y-step*.26,z*.43],[x,y+slope,-z*.43],[-x,y+slope,-z*.43]];
   panel(p,outer,1.05,m);
-  rod(p,outer[0],outer[1],1.3,1.2,edge);
+  const lip=Math.min(step*.18,4);
+  panel(p,[outer[0],outer[1],add(outer[1],[0,-lip,0]),add(outer[0],[0,-lip,0])],1.05,m);
  }
  for(const x of [-ss,ss])for(const y of [-sh,sh])box(p,[x,y,d+1.3],2.7,2.7,.65,dark);
 }
 function extractor(p,w,d,offset,m,size,height,shift){
- const H=clamp(height||w*.43,115,465), neck=clamp(size||w*.29,90,w*.62);
- const offX=offset?clamp(shift||w*.18,5,(w-neck)/2.3):0;
+ const H=height||w*.43, neck=Math.min(size||w*.29,w-14,d-14);
+ const offX=offset?clamp(shift??w*.18,0,(w-neck-14)/2):0;
  const offZ=offset?Math.min(offX*.82,Math.max(0,(d-neck)/2-9)):0;
- const lower=rect(w,d,-H*.5), upper=rect(neck+14,Math.min(d*.82,neck+14),H*.46,offX,offZ);
+ const lower=rect(w,d,-H*.5), upper=rect(neck+14,neck+14,H*.46,offX,offZ);
  roof(p,lower,upper,1.25,m);
  rails(p,lower,5,6,edge);
- const y=H*.46, ringR=neck*.47, hole=ringR-1.6, upperD=Math.min(d*.82,neck+14);
+ const y=H*.46, ringR=neck*.5, hole=ringR-1.6, upperD=neck+14;
  for(let j=0;j<40;j++){
   const at=(index,round)=>{
    const angle=(index/40)*2*Math.PI,c=Math.cos(angle),s=Math.sin(angle);
@@ -112,8 +113,9 @@ function extractor(p,w,d,offset,m,size,height,shift){
   };
   panel(p,[at(j,false),at(j+1,false),at(j+1,true),at(j,true)],1.05,m);
  }
- ring(p,{x:offX,z:offZ,y,r:ringR,height:H*.24,hole,steps:40,m});
- ring(p,{x:offX,z:offZ,y:y+H*.24-2,r:ringR+2,topR:ringR+1.2,height:3,hole,steps:40,m:edge});
+ const collar=Math.max(4,H*.24);
+ ring(p,{x:offX,z:offZ,y:y+collar/2,r:ringR,height:collar,hole,steps:40,m});
+ ring(p,{x:offX,z:offZ,y:y+collar-1.5,r:ringR+2,topR:ringR+1.2,height:3,hole,steps:40,m:edge});
 }
 function ventCap(p,w,d,mesh,m,height,pitch,eaves){
  const roofY=clamp(w*.33,85,220), aperture=clamp(height||roofY*.48,22,450), rise=clamp(pitch||roofY*.45,15,400), edgeY=-(aperture+rise)/2;
@@ -161,10 +163,10 @@ function helix(p,r,height,y,bottom,m){
  p.push({v,i,...m});
 }
 function screw(p,d,h,press,m){
- const r=d*.41, y=-h*.45, sh=h*.84, tip=Math.min(h*.19,d*.95);
+ const r=d/2.66, y=-h*.5, sh=h, tip=Math.min(h*.19,d*.95);
  ring(p,{r:r*.16,topR:r,y:y+tip/2,height:tip,steps:22,m:steel});
  ring(p,{r,y:y+tip+(sh-tip)/2,height:sh-tip,steps:22,m:steel});
- helix(p,r,sh-.38*d,y+.21*d,r*.2,edge);
+ helix(p,r,sh-tip,y+tip,r,edge);
  const top=y+sh;
  if(press){
   ring(p,{r:d*.96,topR:d*.95,y:top+.16*d,height:.32*d,steps:32,m});
@@ -179,11 +181,11 @@ function screw(p,d,h,press,m){
  }
 }
 function rivet(p,d,h,m){
- const r=d*.48;
- ring(p,{r:r*.86,topR:r,y:-h*.27,height:h*.69,hole:r*.38,steps:32,m});
- ring(p,{r:d*.91,topR:d*.85,y:h*.12,height:h*.11,hole:r*.37,steps:32,m});
- ring(p,{r:r*.35,topR:r*.35,y:h*.17,height:h*.95,steps:24,m:edge});
- ring(p,{r:r*.65,topR:r*.55,y:-h*.63,height:d*.37,steps:24,m:edge});
+ const r=d*.5;
+ ring(p,{r:r*.86,topR:r,y:-h*.5,height:h,hole:r*.38,steps:32,m});
+ ring(p,{r:d*.91,topR:d*.85,y:d*.12,height:d*.24,hole:r*.37,steps:32,m});
+ ring(p,{r:r*.35,topR:r*.35,y:-h*.25,height:h*1.5,steps:24,m:edge});
+ ring(p,{r:r*.65,topR:r*.55,y:-h,height:d*.37,steps:24,m:edge});
 }
 function chemistry(p,id,volume){
  const seal=id==="sealant", rb=(seal?24:32)*Math.cbrt(volume/(seal?300:750)), H=(seal?175:235)*Math.cbrt(volume/(seal?300:750));
@@ -193,13 +195,15 @@ function chemistry(p,id,volume){
  ring(p,{r:rb+.35,height:H*.38,y:-H*.1,steps:42,m:paper});
  for(const offset of [-.32,-.27,.14]) ring(p,{r:rb+.45,height:H*.016,y:H*offset,steps:42,m:edge});
  ring(p,{r:rb+1,topR:rb,y:-H*.56,height:4,steps:42,m:steel});
- ring(p,{r:rb,topR:seal?rb*.38:rb*.57,y:H*.48,height:seal?8:13,steps:42,m:steel});
+ const shoulder=seal?8:13, top=H*.44+shoulder;
+ ring(p,{r:rb,topR:seal?rb*.38:rb*.57,y:top-shoulder/2,height:shoulder,steps:42,m:steel});
+ ring(p,{r:rb+1,y:H*.44,height:3,steps:42,m:steel});
  if(seal){
-  ring(p,{r:rb*.34,topR:rb*.1,y:H*.69,height:H*.35,steps:34,m:{color:"#d4d1c9",metal:.05,rough:.63}});
-  ring(p,{r:rb*.11,topR:rb*.09,y:H*.87,height:4,steps:30,m:dark});
+  ring(p,{r:rb*.34,topR:rb*.1,y:top+H*.175,height:H*.35,steps:34,m:{color:"#d4d1c9",metal:.05,rough:.63}});
+  ring(p,{r:rb*.11,topR:rb*.09,y:top+H*.35,height:4,steps:30,m:dark});
  }else{
-  ring(p,{r:rb*.55,topR:rb*.46,y:H*.57,height:H*.13,hole:rb*.21,steps:34,m:edge});
-  ring(p,{r:rb*.19,topR:rb*.19,y:H*.65,height:H*.065,steps:28,m:steel});
+  ring(p,{r:rb*.55,topR:rb*.46,y:top+H*.065,height:H*.13,hole:rb*.21,steps:34,m:edge});
+  ring(p,{r:rb*.19,topR:rb*.19,y:top+H*.09,height:H*.18,steps:28,m:steel});
  }
 }
 export function hardware(product){
@@ -209,7 +213,7 @@ export function hardware(product){
  const dim=key=>product.params?.[key]??(Number(provided.find(f=>f.key===key)?.value)||0);
  const w=clamp(dim("width")||n.f||300,90,1200),d=clamp(dim("depth")||n.g||240,70,1000);
  if(id==="ventoutside"||id==="ventinside")grille(parts,w,d,id==="ventoutside",m,dim("height"));
- else if(id==="hoodcenter"||id==="hoodoffset")extractor(parts,clamp(n.f||dim("width")||550,220,1500),clamp(n.g||dim("depth")||410,160,1300),id==="hoodoffset",m,dim("diameter")||n.diameter,dim("height"),dim("shift"));
+ else if(id==="hoodcenter"||id==="hoodoffset")extractor(parts,w,d,id==="hoodoffset",m,dim("diameter")||n.diameter,dim("height"),dim("shift"));
  else if(id==="ventcap"||id==="ventmesh")ventCap(parts,w,d,id==="ventmesh",m,dim("height"),dim("rise"),dim("overhang"));
  else if(id==="screw"||id==="pressscrew")screw(parts,clamp(n.f||n.diameter||dim("diameter")||4.8,2.4,8),clamp(n.g||(dim("depth")||(id==="pressscrew"?16:35)),7,100),id==="pressscrew",m);
  else if(id==="rivet")rivet(parts,clamp(n.f||n.diameter||dim("diameter")||4,2.4,10),clamp(n.g||dim("depth")||12,5,35),m);

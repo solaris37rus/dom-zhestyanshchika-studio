@@ -52,7 +52,7 @@ function gutterChannel(p,color){
  const diameter=p.params?.diameter??(+(p.name||"").match(/(\d+)\s*мм/i)?.[1]||value(p,"diameter",125));
  const r=diameter*.5, depth=r*1.25,L=value(p,"length",meters*1000),T=p.thickness??.65;
  // Broad open arc with thickness, two separate folds/rolls around the free edges.
- const angles=Array.from({length:65},(_,j)=>Math.PI*j/64);
+ const angles=Array.from({length:97},(_,j)=>Math.PI*j/96);
  const profile=angles.map(a=>{
    const y=-depth*Math.sin(a),z=r*Math.cos(a);
    const ny=-Math.sin(a)/depth,nz=Math.cos(a)/r,k=T/Math.hypot(ny,nz);
@@ -103,7 +103,7 @@ function shortHook(p,color){
  // Through holes in the two mounting ears, not paint/texture dots.
  const holes=[];
  for(const a of [-1,1])for(const y of [15.1,31.3]){
-   holes.push(rectangularHole(a*(C/2+4.4),y,-r-.6,4.55,8.15,2.4,color,sheet));
+   holes.push(rectangularHole(a*(C/2+4.4),y,-r+(y>22?.2:0),4.55,8.15,2.4,color,sheet));
  }
  return [strap,...holes];
 }
@@ -111,11 +111,11 @@ function elbow(p,color,drain=false){
  const text=(p.name||"")+" "+(p.url||"");
  const d=p.params?.diameter??(+(p.name||"").match(/(\d+)\s*мм/i)?.[1]||value(p,"diameter",90));
  const angle=(p.params?.angle??(+text.match(/(\d+)[\s-]*(?:градус|gradus)/i)?.[1]||value(p,"angle",60)))*Math.PI/180;
- const radius=d*.5,B=radius*2.15, lead=radius*1.43,tail=drain?value(p,"depth",130):radius*1.30,T=p.thickness??.68,N=64;
+ const radius=d*.5,B=radius*2.15, lead=radius*1.43,tail=drain?value(p,"depth",130):radius*1.30,T=p.thickness??.68,N=96;
  // Tangent transition from each straight socket into the smooth centerline.
  const section=[[-lead,0,0,radius-.6],[-lead+1.35,0,0,radius],[-lead+4.8,0,0,radius],[0,0,0,radius]];
- for(let k=1;k<=28;k++){
-  const a=k*angle/28;
+ for(let k=1;k<=42;k++){
+  const a=k*angle/42;
   section.push([B*Math.sin(a),B*(1-Math.cos(a)),a,radius]);
  }
  const end=section[section.length-1];
@@ -145,7 +145,7 @@ function block(x,y,z,w,h,d,color,metal=.38){
  return {v,i:[0,2,1,0,3,2,4,5,6,4,6,7,0,4,7,0,7,3,1,2,6,1,6,5,0,1,5,0,5,4,3,7,6,3,6,2],color,metal,rough:.4};
 }
 function ringY(rows,color,rough=.37){
- const S=64;
+ const S=96;
  return shell(rows.length-1,S,(i,j,f)=>{
   const [y,rx,rz,k=0]=rows[i],a=TAU*(j+.5)/S,c=Math.cos(a),s=Math.sin(a);
   const K=1+(1/Math.max(Math.abs(c),Math.abs(s))-1)*k;
@@ -166,17 +166,20 @@ function cappedDisk(profile,length,color){
 function connector(p,color,plug){
  const r=value(p,"diameter",125)*.52,H=r*1.25,L=plug?17:value(p,"depth",75),T=.86;
  const lead=plug?L*-.47:0;
- const channel=(len,offset,thick,c)=>shell(1,63,(row,j,f)=>{
+ const channel=(len,offset,thick,c,at=0)=>shell(1,63,(row,j,f)=>{
   const a=Math.PI*j/62,ds=offset-(f?thick:0);
-  return [lead+(row-.5)*len,-(H+ds)*Math.sin(a),(r+ds)*Math.cos(a)];
+  return [at+lead+(row-.5)*len,-(H+ds)*Math.sin(a),(r+ds)*Math.cos(a)];
  },{color:c,rough:.43});
  if(plug){
   const profile=Array.from({length:64},(_,i)=>[-H*Math.sin(Math.PI*i/63),r*Math.cos(Math.PI*i/63)]);
-  return [cappedDisk(profile,1.5,color),channel(L,1.0,T,color),channel(2.4,.15,1.1,darken(color,.65))];
+  return [block(0,0,0,4,5,2*r+20,color),cappedDisk(profile,1.5,color),channel(L,1.0,T,color),channel(2.4,.15,1.1,darken(color,.65))];
  }
  const rail=darken(color,.70);
- const gasket=channel(42,-.45,2.4,rail); gasket.metal=.1;gasket.rough=.72;
+ const band=Math.min(42,L*.84);
+ const gasket=channel(band,-.45,2.4,rail); gasket.metal=.1;gasket.rough=.72;
  return [channel(L,1.1,T,color),gasket,channel(5,1.8,1.2,color),
+  ...[-2,-1,0,1,2].map(j=>channel(Math.min(2,band*.09),-2.8,1,rail,j*band*.18)),
+  block(0,2,-r,Math.min(L,32),5,7,color),
   block(0,4,r+1.5,26,10,3,color),block(0,9,r-1,24,3,12,color)];
 }
 function straight(p,color){
@@ -187,10 +190,10 @@ function straight(p,color){
   return shell(1,5,(i,j,f)=>[(rr-(f?.22:0))*Math.cos(a+.009*j),(i?y2:y1),(rr-(f?.22:0))*Math.sin(a+.009*j)],{color:darken(color,.92),reverse:true});
  };
  const hem=ringY([[L*.5-3,r+1.4,r+1.4],[L*.5-1.6,r+2.1,r+2.1],[L*.5,r+1.8,r+1.8]],color);
- const cuff=shell(1,80,(row,j,f)=>{
-  const angle=j/80*TAU;
+ const cuff=shell(1,160,(row,j,f)=>{
+  const angle=j/160*TAU;
   const crimp=Math.max(0,Math.cos(20*angle))*(row?1.05:.22);
-  const width=r+1.36+crimp-(f?.6:0);
+  const width=r+1.4+crimp-(f?.6:0);
   return [Math.cos(angle)*width,L*.5-(row?3.2:29),Math.sin(angle)*width];
  },{color,closed:true});
  return [...parts,patch(-L*.5+4,L*.5-41,r+.4),patch(L*.5-32,L*.5-.6,r+1.8),hem,cuff];
@@ -201,10 +204,17 @@ function clamp(p,color){
   const a=.115+(TAU-.23)*j/63,R=r-(f?T:0);
   return [Math.sin(a)*R,(u-.5)*W,Math.cos(a)*R];
  },{reverse:false,color});
- const dark=darken(color,.67);
- return [collar,block(-9,0,r+7,3,W,17,color),block(9,0,r+7,3,W,17,color),
-  block(0,0,r+11,26,4,4,dark),block(14,0,r+11,5,7,7,color),block(-14,0,r+11,5,7,7,color),
-  block(0,0,-r-9,24,17,18,color),block(0,0,-r-20,34,32,4,color)];
+ // Locate the two pierced ears at the actual ends of the collar.
+ const x=Math.sin(.115)*r, z=Math.cos(.115)*r;
+ const ears=[-x,x].map(at=>{
+  const ear=rectangularHole(0,0,0,9,W/2,Math.min(3,W*.31),color,T);
+  for(let i=0;i<ear.v.length;i+=3){
+   const u=ear.v[i];
+   ear.v[i]=at+ear.v[i+2];ear.v[i+2]=z+8.5-u;
+  }
+  return ear;
+ });
+ return [collar,...ears,block(0,0,-r-9,24,17,18,color),block(0,0,-r-20,34,32,4,color)];
 }
 function hopper(p,color,saddle){
  const R=value(p,"diameter",saddle?125:90)*.5,S=64;
@@ -219,37 +229,38 @@ function hopper(p,color,saddle){
   },{closed:true,reverse:true,color});
   const hooks=[];
   for(let tab=0;tab<4;tab++){
-   const x=(tab-1.5)*R*.39, w=R*.24, z=-R*.79;
-   const section=[[-R*.52,z+5],[-R*.19,z],[-R*.06,z+2],[-R*.06,z+7]];
-   hooks.push(extrudedProfile(section.map(([y,z])=>[[y,z],[y,z+.8]]),w,color));
-   const hook=hooks.at(-1);
-   for(let i=0;i<hook.v.length;i+=3)hook.v[i]+=x;
+   // The foot follows the saddle rim, including its non-planar height.
+   const start=37+tab*3;
+   hooks.push(shell(3,3,(row,j,f)=>{
+    const a=TAU*(start+j)/S, radius=R*1.04-(f?.75:0);
+    const x=Math.cos(a)*radius*1.09, z=Math.sin(a)*radius;
+    const y=-R*.86*Math.sqrt(Math.max(0,1-(z/(R*1.07))**2))+.9;
+    return [x,[y,-R*.025,R*.1,R*.1][row],z+[0,-2,-1,4][row]];
+   },{color}));
   }
   return [body,...hooks];
  }
  const W=value(p,"width",250)/2,D=value(p,"depth",210)/2,H=value(p,"height",180);
- const level=-H*.41, transition=-H+Math.min(50,H*.22);
+ const level=-H*.41, transition=-H+Math.min(50,H*.22), lip=Math.min(1,H/90);
  const rows=[[-H-50,r,r],[-H-13,r,r],[-H,r+3,r+3],[transition,r+13,r+13],
-  [level,W,D],[level+3,W+3,D+3],[level+8,W+3,D+3],[level+12,W,D],
-  [-10,W,D],[-7,W+4,D+4],[-1,W+4,D+4],[2,W+2,D+2],[2,W,D]];
+  [level,W,D],[level+3*lip,W+3,D+3],[level+8*lip,W+3,D+3],[level+12*lip,W,D],
+  [-H*.22-3*lip,W,D],[-H*.22,W+2,D+2],[-H*.22+3*lip,W,D],
+  [-10*lip,W,D],[-7*lip,W+4,D+4],[-lip,W+4,D+4],[2,W+2,D+2],[2,W,D]];
  const parts=[ringY(rows,color)];
  for(const y of [-H-22,-H-6])parts.push(ringY([[y,r+.5,r+.5],[y+3,r+1.15,r+1.15]],color));
  return parts;
 }
 function angleChannel(p,color){
- const R=value(p,"diameter",125)*.5,D=R*1.24,B=R*1.48;
- const A=Math.min(155,value(p,"angle",90))*Math.PI/180, L=R*1.15;
- const spine=[[-L,0,0],[0,0,0]];
- for(let j=1;j<=30;j++){
- const a=A*j/30; spine.push([B*Math.sin(a),B*(1-Math.cos(a)),a]);
- }
- const end=spine.at(-1),T=.7;
- spine.push([end[0]+L*Math.cos(A),end[1]+L*Math.sin(A),A]);
- const coord=(i,y,z)=>{const [cx,cz,a]=spine[i];return [cx-z*Math.sin(a),y,cz+z*Math.cos(a)];};
- const body=shell(spine.length-1,62,(i,j,f)=>{
+ const R=value(p,"diameter",125)*.5,D=R*1.24,T=.7;
+ const A=Math.min(155,value(p,"angle",90))*Math.PI/180;
+ // Both straight runs terminate on the same bisector, including the rolled edges.
+ const m=Math.tan(A/2), L=R*1.4+(R+3)*m;
+ const coord=(i,y,z)=>i===0?[-L,y,z]:i===1?[-z*m,y,z]:
+  [L*Math.cos(A)-z*Math.sin(A),y,L*Math.sin(A)+z*Math.cos(A)];
+ const body=shell(2,62,(i,j,f)=>{
  const a=Math.PI*j/61; return coord(i,-(D-(f?T:0))*Math.sin(a),(R-(f?T:0))*Math.cos(a));
  },{color});
- const edges=[-1,1].map(s=>shell(spine.length-1,20,(i,j,f)=>{
+ const edges=[-1,1].map(s=>shell(2,20,(i,j,f)=>{
  const a=TAU*j/20,r=3-(f?.72:0);
  return coord(i,1+r*Math.sin(a),s*(R-1)+r*Math.cos(a));
  },{color,closed:true}));
@@ -273,7 +284,11 @@ function tee(p,color){
  const len=[rim-.85,rim+3,r*2.08,r*2.33][k];
  return [len*c-off*s,Y+len*s+off*c,z];
  },{closed:true,color});
- return [main,branch];
+ const beads=[-1,1].map(sign=>{
+  const y=sign*H*.34;
+  return ringY([[y-2,r,r],[y,r+1.6,r+1.6],[y+2,r,r]],color);
+ });
+ return [main,branch,...beads];
 }
 const virtual={
  gutter:["Полукруглый водосточный желоб",gutterChannel],outlet:["Выпускная воронка",(p,c)=>hopper(p,c,true)],

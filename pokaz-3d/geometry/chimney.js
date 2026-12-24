@@ -788,9 +788,13 @@ export function chimney(p){
   const length=p.params?.length??(lengthMatch?Number(lengthMatch[1].replace(",","."))*1000:1250);
   const half=width/2;
   const peak=/fencehip|двухскат/.test(s)?width*.20:/fencehouse|домиком/.test(s)?width*.31:0;
-  fold(part,[[-half-15,-43],[-half-6,-37],[-half,-31],[-half,0],...(peak?[[0,peak]]:[]),[half,0],[half,-31],[half+6,-37],[half+15,-43]],length,1.05);
-  if(peak)bar(details,[0,peak+1,-length/2],[0,peak+1,length/2],3,1.8);
-  fold(details,[[-half-13,-42],[-half-11,-38]],length,.9);fold(details,[[half+11,-38],[half+13,-42]],length,.9);
+  // Fence parapets only. Draw the returns as continuous folds.
+  const house=p.model==="fenceHouse";
+  const left=house?[[-half-11,-29],[-half-14,-33],[-half,-33],[-half,-3],[-half-16,-4],[0,peak]]
+   :peak?[[-half-16,-39],[-half-15,-43],[-half,-31],[-half,0],[0,peak]]
+   :[[-half-12,-28],[-half-15,-32],[-half,-31],[-half,0]];
+  const right=left.slice(0,peak?-1:left.length).reverse().map(([x,y])=>[-x,y]);
+  fold(part,[...left,...right],length,p.thickness??1.05);
   family=peak?"pitched-parapet":"flat-parapet";
  }else if(isFence&&/колпак|kolpak/.test(s)){
   if(/posttrim|нащельн/.test(s)){
@@ -821,23 +825,13 @@ export function chimney(p){
   ring(details,w+28,d+28,0,w,d,9);
   ring(part,w,d,H-15,w+17,d+17,H-6);
   ring(part,w+17,d+17,H-6,w-15,d-15,H);
-  if(ornament||standing){
+  if((ornament||standing)&&H>30){
+   const projection=standing?10:6;
    for(const sign of [-1,1]){
-    for(const x of [-w*.28,0,w*.28])bar(details,[x,9,sign*d/2],[x,H-19,sign*d/2],3,5);
-    for(const z of [-d*.28,0,d*.28])bar(details,[sign*w/2,9,z],[sign*w/2,H-19,z],3,5);
+    for(const x of [-w*.28,0,w*.28])bar(details,[x,9,sign*(d+projection)/2],[x,H-19,sign*(d+projection)/2],projection,standing?3:7);
+    for(const z of [-d*.28,0,d*.28])bar(details,[sign*(w+projection)/2,9,z],[sign*(w+projection)/2,H-19,z],standing?3:7,projection);
    }
   }
-  const clearance=ornament?95:72;
-  foldedSupports(details,hardware,w-18,d-18,H-2,H+clearance-5,standing?0:6,standing?13:21);
-  if(ornament){
-   for(const band of capBands(part,w,d,H+5,H+clearance-9)) {
-    const offset=part.v.length/3;
-    for(const position of band.v)part.v.push(position);
-    for(const start of band.reverseFaces??[])(part.reverseFaces??=[]).push(part.i.length+start);
-    for(const index of band.i)part.i.push(offset+index);
-   }
-  }
-  hip(part,details,w+58,d+58,H+clearance,ornament?19:27);
   datum=rectangle(w,d,0);
   family="chimney-casing";
  }else if(isChimney&&/фартук|fartuk/.test(s)){
