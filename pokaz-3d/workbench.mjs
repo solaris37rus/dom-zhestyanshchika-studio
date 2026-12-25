@@ -1,8 +1,8 @@
 import {trimCapacity,trimDefault,needsSheet,fixedConfiguration,sheetOptions,hasNoiseOption,noiseLabel,hasChimneyOptions,hasChimneyExtras,chimneyOptions,chimneyOptionsList,finishLocked,finishText,outletFits} from './validation.mjs?v=studio-request-v23';
 import {workshopOrder} from './palette.mjs?v=studio-request-v16';
 import {initRequests} from './requests.mjs?v=studio-request-v23';
-import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-catalog-v27';
-import {createViewer} from './viewer.mjs?v=studio-catalog-v27';
+import {paints, meshFor, defaultValues} from './workbench-mesh.mjs?v=studio-catalog-v28';
+import {createViewer} from './viewer.mjs?v=studio-catalog-v28';
 
 const $ = id => document.getElementById(id);
 const $$ = query => [...document.querySelectorAll(query)];
@@ -199,7 +199,9 @@ function makeTile(p) {
   }else if(p.illustration){
     const image=element('img');
     image.alt='Иллюстрация формы';
-    image.src=p.illustration+'?v='+build;
+    image.src=p.model==='smokeGrille'&&p.kind==='sku'
+      ? 'configurator/products/grille/'+p.productKey+'.webp'
+      : p.illustration+'?v='+build;
     image.loading='lazy';
     b.append(image);
   }
@@ -464,7 +466,7 @@ function scheduleMesh() {
   renderFrame=requestAnimationFrame(()=>{
     const s=state;
     if(s.p.model==='smokeTrim'&&s.values.trimCount>trimCapacity(s.values.height))return;
-    const finish=compareZinc?'zinc':s.finish??'zinc';
+    const finish=compareZinc?'zinc':s.finish??(s.p.model==='outlet'?s.p.finish:'zinc');
     const options=hasChimneyOptions(s.p)?{...s.chimneyOptions,noiseReduction:s.noiseReduction}:undefined;
     if(options&&!outletFits(s.values,options)){options.outlet=false;options.screen=true;}
     const signature=JSON.stringify([s.p.productKey,s.values,finish,s.thickness,options]);

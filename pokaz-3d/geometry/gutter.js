@@ -217,28 +217,51 @@ function clamp(p,color){
  return [collar,...ears,block(0,0,-r-9,24,17,18,color),block(0,0,-r-20,34,32,4,color)];
 }
 function hopper(p,color,saddle){
- const R=value(p,"diameter",saddle?125:90)*.5,S=64;
+ const R=value(p,"diameter",saddle?125:90)*.5;
  const r=saddle?value(p,"outlet",90)*.5:R;
  if(saddle){
-  const rise=Math.max(0,R-r)*.22,H=56+rise;
-  const body=shell(5,S,(k,j,f)=>{
-   const a=TAU*j/S,c=Math.cos(a),s=Math.sin(a),shelf=k>=4,Rk=[r,r,r+.8,r+4,R*.98,R*1.04][k]-(f?.75:0);
-   const z=s*Rk,x=c*Rk*(shelf?1.09:1);
-   const yShelf=-R*.86*Math.sqrt(Math.max(0,1-(z/(R*1.07))**2));
-   return [x,shelf?yShelf+(k===5?.9:0):[-H-32,-H-27,-H-14,-H+1][k],z];
-  },{closed:true,reverse:true,color});
-  const hooks=[];
-  for(let tab=0;tab<4;tab++){
-   // The foot follows the saddle rim, including its non-planar height.
-   const start=37+tab*3;
-   hooks.push(shell(3,3,(row,j,f)=>{
-    const a=TAU*(start+j)/S, radius=R*1.04-(f?.75:0);
-    const x=Math.cos(a)*radius*1.09, z=Math.sin(a)*radius;
-    const y=-R*.86*Math.sqrt(Math.max(0,1-(z/(R*1.07))**2))+.9;
-    return [x,[y,-R*.025,R*.1,R*.1][row],z+[0,-2,-1,4][row]];
-   },{color}));
+  // Open gutter saddle along Z. Proportions estimated from type-outlet--front.
+  const L=R*1.05, neck=-R*1.86-r*.48, t=Math.min(.75,R*.025,r*.025);
+  const N=32, parts=[];
+  // Both faces carry the same coating on this fitting.
+  function sheet(rows,sides,point,reverse=false,closed=false){
+   const part=shell(rows,sides,point,{color,reverse,closed,metal:.31,rough:.42});
+   part.reverseFaces=[];
+   parts.push(part);
   }
-  return [body,...hooks];
+  sheet(5,N*4,(row,j,f)=>{
+   const a=TAU*(j/N-.5)/4,side=Math.floor(j/N),u=j%N/N;
+   const radius=r-f*t, x=radius*Math.cos(a),z=radius*Math.sin(a);
+   if(row<2)return [x,neck-(row?0:r*1.18),z];
+   const sign=side<2?1:-1, angle=Math.PI*u;
+   const X=sign*(R-f*t)*(side%2?Math.cos(angle):1);
+   const Z=sign*(L-f*t)*(side%2?1:2*u-1);
+   const Y=side%2?-1.17*R*Math.sin(angle):0;
+   // Round the shoulder where the tapered walls meet the straight pipe.
+   const k=[0,0,.035,.092,.82,1][row], blend=k*(row===2?.52:1);
+   return [x+(X-x)*blend,neck+(Y-neck)*k,z+(Z-z)*blend];
+  },true,true);
+  // Expose the cut sheet edge only along the two U-shaped ends.
+  const body=parts[0], rimStart=body.i.length-4*N*12;
+  for(const start of [N,3*N])for(let j=start;j<start+N;j++){
+   const edge=rimStart+12*j+6;
+   body.reverseFaces.push(edge,edge+3);
+  }
+  // Four retaining tabs with narrowed slots and rounded top corners.
+  for(let n=0;n<4;n++){
+   const mid=L*(n-1.5)/2;
+   sheet(6,2,(row,j,f)=>{
+    const h=[0,.17,.205,.23,.69,.736,.75][row];
+    const half=[.25,.25,.239,.226,.199,.18,.153][row];
+    return [-R+f*t,h*R,mid+(2*j-1)*L*half];
+   });
+  }
+  // Folded front lip.
+  sheet(3,2,(row,j,f)=>[
+   R+[0,.048,.061,.16][row]*R-f*t*(row===3?0:1),
+   [0,.16,.17,.185][row]*R+f*t*(row===3?1:0),(2*j-1)*L
+  ],true);
+  return parts;
  }
  const W=value(p,"width",250)/2,D=value(p,"depth",210)/2,H=value(p,"height",180);
  const level=-H*.41, transition=-H+Math.min(50,H*.22), lip=Math.min(1,H/90);

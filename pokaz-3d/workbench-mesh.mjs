@@ -1,6 +1,6 @@
 import {workshopPalette} from './palette.mjs?v=studio-request-v16';
 import {chimney} from './geometry/chimney.js?v=studio-catalog-v27';
-import {gutter} from './geometry/gutter.js?v=studio-catalog-v27';
+import {gutter} from './geometry/gutter.js?v=studio-catalog-v28';
 import {profiles} from './geometry/profiles.js?v=studio-catalog-v27';
 import {hardware} from './geometry/hardware.js?v=studio-catalog-v27';
 
